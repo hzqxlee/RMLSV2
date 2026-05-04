@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RMSV2 仪器维修服务管理系统 · 原型</title>
+<link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+<link rel="stylesheet" href="https://unpkg.com/@element-plus/icons-vue/dist/index.css" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f7fa; color: #303133; }
+  #app { min-height: 100vh; }
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar { width: 220px; background: #001529; color: #fff; flex-shrink: 0; }
+  .logo { height: 60px; line-height: 60px; text-align: center; color: #fff; font-size: 17px; font-weight: 600; letter-spacing: 1px; border-bottom: 1px solid #1f3a5f; }
+  .logo small { font-size: 11px; color: #8fb3e0; display: block; line-height: 1; margin-top: -6px; letter-spacing: 0; }
+  .menu-item { padding: 11px 24px; cursor: pointer; color: #bfcbd9; display: flex; align-items: center; gap: 10px; font-size: 14px; transition: all .2s; }
+  .menu-item:hover { background: #112c4a; color: #fff; }
+  .menu-item.active { background: #1890ff; color: #fff; }
+  .menu-item .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .6; }
+  .menu-group { padding: 16px 24px 6px; font-size: 11px; color: #5a7c9f; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .header { height: 60px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; align-items: center; padding: 0 24px; justify-content: space-between; }
+  .crumbs { font-size: 14px; color: #606266; }
+  .crumbs .sep { margin: 0 6px; color: #c0c4cc; }
+  .right-actions { display: flex; align-items: center; gap: 16px; color: #606266; font-size: 14px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+  .content { padding: 20px; flex: 1; overflow: auto; }
+  .page-title { font-size: 20px; font-weight: 600; margin: 0 0 16px; color: #1f2d3d; display: flex; align-items: center; gap: 10px; }
+  .page-title .tag { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #e6f4ff; color: #1890ff; font-weight: normal; }
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat-card { background: #fff; border-radius: 8px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .stat-card .label { font-size: 13px; color: #909399; margin-bottom: 8px; }
+  .stat-card .value { font-size: 26px; font-weight: 600; color: #1f2d3d; }
+  .stat-card .sub { font-size: 12px; color: #67c23a; margin-top: 4px; }
+  .stat-card .sub.warn { color: #e6a23c; }
+  .stat-card .sub.danger { color: #f56c6c; }
+  .card { background: #fff; border-radius: 8px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 16px; }
+  .card h3 { margin: 0 0 14px; font-size: 16px; color: #1f2d3d; display: flex; align-items: center; gap: 8px; }
+  .card h3 .ai-badge { background: linear-gradient(135deg, #722ed1, #1890ff); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: normal; }
+  .flex-row { display: flex; gap: 16px; }
+  .flex-row > * { flex: 1; }
+  .kpi-list li { padding: 8px 0; border-bottom: 1px dashed #ebeef5; display: flex; justify-content: space-between; font-size: 14px; }
+  .kpi-list li:last-child { border: 0; }
+  .ai-chat-demo { background: #f0f8ff; border-radius: 6px; padding: 12px 14px; color: #606266; font-size: 13px; border-left: 3px solid #1890ff; }
+  .ai-chat-demo .q { color: #303133; font-weight: 500; margin-bottom: 6px; }
+  .ai-chat-demo .a { color: #606266; line-height: 1.6; }
+  .kanban { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .kanban-col { background: #f5f7fa; border-radius: 8px; padding: 12px; min-height: 400px; }
+  .kanban-col .title { font-size: 13px; font-weight: 600; color: #606266; margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .task-card { background: #fff; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; transition: all .2s; border-left: 3px solid #1890ff; }
+  .task-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); transform: translateY(-1px); }
+  .task-card.repair { border-left-color: #f56c6c; }
+  .task-card.inspection { border-left-color: #1890ff; }
+  .task-card.pm { border-left-color: #67c23a; }
+  .task-card.relocation { border-left-color: #e6a23c; }
+  .task-card .t-no { font-size: 12px; color: #909399; }
+  .task-card .t-type { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; margin-right: 4px; background: #e6f4ff; color: #1890ff; }
+  .task-card.repair .t-type { background: #fef0f0; color: #f56c6c; }
+  .task-card.pm .t-type { background: #f0f9eb; color: #67c23a; }
+  .task-card.relocation .t-type { background: #fdf6ec; color: #e6a23c; }
+  .task-card .t-cust { font-weight: 500; margin: 6px 0; color: #303133; font-size: 13px; }
+  .task-card .t-desc { font-size: 12px; color: #606266; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task-card .t-footer { display: flex; justify-content: space-between; font-size: 11px; color: #909399; align-items: center; }
+  .t-footer .sla-warn { color: #f56c6c; font-weight: 600; }
+  .t-footer .sla-ok { color: #67c23a; }
+  .cost-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed #ebeef5; }
+  .cost-row.total { font-weight: 600; font-size: 15px; padding-top: 10px; margin-top: 6px; border-top: 2px solid #dcdfe6; border-bottom: 0; }
+  .cost-bar { height: 8px; background: #ebeef5; border-radius: 4px; overflow: hidden; margin: 10px 0; }
+  .cost-bar .fill { height: 100%; background: linear-gradient(90deg, #67c23a, #1890ff); }
+  .cost-bar .fill.warn { background: linear-gradient(90deg, #e6a23c, #f56c6c); }
+  .phone-frame { width: 300px; background: #1f1f1f; border-radius: 30px; padding: 14px 8px; box-shadow: 0 8px 30px rgba(0,0,0,0.15); margin: 0 auto; }
+  .phone-screen { background: #f5f7fa; border-radius: 20px; overflow: hidden; min-height: 540px; display: flex; flex-direction: column; }
+  .phone-status { background: #fff; padding: 8px 16px; font-size: 12px; display: flex; justify-content: space-between; color: #303133; }
+  .phone-nav { background: #fff; padding: 10px 14px; border-bottom: 1px solid #ebeef5; font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+  .phone-body { flex: 1; padding: 12px; overflow-y: auto; font-size: 13px; }
+  .phone-action { background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+  .phone-action .ico { width: 36px; height: 36px; border-radius: 8px; background: #e6f4ff; color: #1890ff; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal-cell { background: #fff; border-radius: 4px; padding: 8px; min-height: 80px; font-size: 12px; border: 1px solid #ebeef5; }
+  .cal-cell .date { font-weight: 600; color: #303133; margin-bottom: 4px; }
+  .cal-cell .ev { background: #e6f4ff; color: #1890ff; padding: 2px 5px; border-radius: 3px; font-size: 11px; margin-bottom: 3px; }
+  .cal-cell .ev.pm { background: #f0f9eb; color: #67c23a; }
+  .cal-cell .ev.rep { background: #fef0f0; color: #f56c6c; }
+  .cal-cell .ev-eng { font-size: 10px; opacity: 0.75; margin-top: 1px; }
+  .mobile-demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; padding: 20px; }
+  .timeline-item { padding: 12px 0; border-bottom: 1px dashed #ebeef5; font-size: 13px; }
+  .timeline-item:last-child { border: 0; }
+  .timeline-item .time { color: #909399; font-size: 12px; }
+  .timeline-item .txt { color: #303133; margin-top: 4px; }
+  .signature-box { border: 2px dashed #dcdfe6; border-radius: 8px; height: 120px; display: flex; align-items: center; justify-content: center; color: #c0c4cc; font-size: 13px; margin: 10px 0; }
+  .ai-panel { background: #f9f0ff; border: 1px solid #d3adf7; border-radius: 8px; padding: 12px 14px; margin: 10px 0; font-size: 13px; }
+  .ai-panel .title { color: #722ed1; font-weight: 600; margin-bottom: 6px; font-size: 12px; }
+  .ai-panel ol { margin: 0; padding-left: 20px; }
+  .tag-chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; margin-right: 6px; }
+  .tag-green { background: #f0f9eb; color: #67c23a; }
+  .tag-blue { background: #e6f4ff; color: #1890ff; }
+  .tag-red { background: #fef0f0; color: #f56c6c; }
+  .tag-orange { background: #fdf6ec; color: #e6a23c; }
+  .tag-purple { background: #f9f0ff; color: #722ed1; }
+  .health-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+  .note { font-size: 12px; color: #909399; background: #fffbe6; border-left: 3px solid #faad14; padding: 8px 12px; margin-bottom: 14px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="layout">
+    <!-- 左侧菜单 -->
+    <div class="sidebar">
+      <div class="logo">RMSV2<br/><small>仪器维修服务管理</small></div>
+      <template v-for="m in menus" :key="m.key || m.label">
+        <div v-if="m.group" class="menu-group">{{ m.label }}</div>
+        <div v-else :class="['menu-item', {active: current===m.key}]" @click="current=m.key">
+          <span class="dot"></span>{{ m.label }}
+        </div>
+      </template>
+    </div>
+
+    <!-- 主区域 -->
+    <div class="main">
+      <div class="header">
+        <div class="crumbs">
+          <span>工作台</span><span class="sep">/</span><span>{{ currentLabel }}</span>
+        </div>
+        <div class="right-actions">
+          <el-button size="small" type="primary" plain @click="aiDrawer=true">AI 助手</el-button>
+          <span>老板 · 陈总</span>
+          <span class="avatar">陈</span>
+        </div>
+      </div>
+
+      <div class="content">
+
+        <!-- 工作台 -->
+        <div v-if="current==='dashboard'">
+          <div class="page-title">工作台 <span class="tag">老板视角</span></div>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="label">本月服务任务</div>
+              <div class="value">182</div>
+              <div class="sub">较上月 +12%</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">SLA 达成率</div>
+              <div class="value">96.4%</div>
+              <div class="sub">目标 95%</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">本月应收</div>
+              <div class="value">¥86.2万</div>
+              <div class="sub warn">逾期 ¥8.5万</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">进行中任务成本</div>
+              <div class="value">¥41,280</div>
+              <div class="sub">实时归集中</div>
+            </div>
+          </div>
+
+          <div class="flex-row">
+            <div class="card" style="flex: 1.2;">
+              <h3>合同健康度 <span class="ai-badge">AI</span></h3>
+              <el-table :data="healthData" size="small" style="width:100%">
+                <el-table-column prop="name" label="合同" />
+                <el-table-column prop="status" label="状态" width="80">
+                  <template #default="{row}">
+                    <span :class="['health-badge', row.status==='正常' ? 'tag-green' : row.status==='预警' ? 'tag-orange' : 'tag-red']">{{ row.status }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="cost" label="已发生" width="100" />
+                <el-table-column prop="amount" label="合同额" width="100" />
+                <el-table-column prop="forecast" label="AI 预测毛利" width="110" />
+              </el-table>
+            </div>
+            <div class="card" style="flex: 0.8;">
+              <h3>今日待办</h3>
+              <ul class="kpi-list">
+                <li><span>SLA 即将超时</span><el-tag type="danger" size="small">3 条</el-tag></li>
+                <li><span>待派工任务</span><el-tag size="small">12 条</el-tag></li>
+                <li><span>待审报价</span><el-tag type="warning" size="small">5 条</el-tag></li>
+                <li><span>本周巡检/PM</span><el-tag type="success" size="small">27 条</el-tag></li>
+                <li><span>待审差旅报销</span><el-tag size="small">4 条</el-tag></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>AI 经营助手 <span class="ai-badge">NL2SQL</span></h3>
+            <div class="ai-chat-demo">
+              <div class="q">Q: 上月配件成本超预算的合同有哪些？</div>
+              <div class="a">A: 共 2 份合同配件成本超合同预算的 30%：<br/>
+                1. 佛山农科所 AMC（HT2604-018）：已发生 ¥52,300，超预算 41%，主要消耗在 Shimadzu GC 点火系统<br/>
+                2. 东莞市计量所 AMC（HT2604-007）：已发生 ¥38,100，超预算 32%，建议续签谈判时上浮 15%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 维保客户 -->
+        <div v-if="current==='amc-customer'">
+          <div class="page-title">维保客户 <span class="tag">仅显示有效 AMC 合同客户</span></div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">维保客户</div><div class="value">38</div><div class="sub">本月 +2</div></div>
+            <div class="stat-card"><div class="label">维保仪器总数</div><div class="value">512</div></div>
+            <div class="stat-card"><div class="label">本月到期合同</div><div class="value" style="color:#e6a23c">3</div><div class="sub warn">待续签</div></div>
+            <div class="stat-card"><div class="label">SLA 达成率</div><div class="value">96.4%</div><div class="sub">目标 95%</div></div>
+          </div>
+          <div class="card">
+            <div style="display:flex; gap:10px; margin-bottom:12px">
+              <el-input placeholder="搜索客户名 / 合同号" size="small" style="width:240px"></el-input>
+              <el-select placeholder="区域" size="small" style="width:120px"></el-select>
+              <el-select placeholder="合同状态" size="small" style="width:130px"></el-select>
+              <el-select placeholder="健康度" size="small" style="width:120px"></el-select>
+              <el-button size="small" style="margin-left:auto">导出</el-button>
+              <el-button size="small" type="primary">打印仪器二维码</el-button>
+            </div>
+            <el-table :data="amcCustomers" size="small" @row-click="showAmcCustomer" style="cursor:pointer">
+              <el-table-column prop="name" label="客户名称" min-width="170" />
+              <el-table-column prop="contract" label="维保合同号" width="130" />
+              <el-table-column label="合同到期" width="170">
+                <template #default="{row}">
+                  {{ row.endDate }}
+                  <span :class="['tag-chip', row.daysLeft<=60 ? 'tag-red' : row.daysLeft<=180 ? 'tag-orange' : 'tag-green']" style="margin-left:6px">剩 {{ row.daysLeft }} 天</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="instCount" label="维保仪器" width="90" align="center" />
+              <el-table-column label="本年度巡检" width="140">
+                <template #default="{row}">
+                  <div style="display:flex; align-items:center; gap:6px">
+                    <div class="cost-bar" style="flex:1; margin:0"><div class="fill" :style="{width: (row.inspDone/row.inspPlan*100) + '%'}"></div></div>
+                    <span style="font-size:12px">{{ row.inspDone }}/{{ row.inspPlan }}</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="本年度 PM" width="120">
+                <template #default="{row}">
+                  <div style="display:flex; align-items:center; gap:6px">
+                    <div class="cost-bar" style="flex:1; margin:0"><div class="fill" :style="{width: (row.pmDone/row.pmPlan*100) + '%'}"></div></div>
+                    <span style="font-size:12px">{{ row.pmDone }}/{{ row.pmPlan }}</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="近3月维修" width="90" align="center">
+                <template #default="{row}">
+                  <span :class="['health-badge', row.repairs>=6 ? 'tag-red' : row.repairs>=3 ? 'tag-orange' : 'tag-green']">{{ row.repairs }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="合同 / 已发生" width="210">
+                <template #default="{row}">
+                  <div style="font-size:12px; color:#606266">¥{{ (row.costNow/10000).toFixed(1) }}万 / ¥{{ (row.amount/10000).toFixed(0) }}万</div>
+                  <div style="display:flex; align-items:center; gap:6px; margin-top:2px">
+                    <div class="cost-bar" style="flex:1; margin:0"><div :class="['fill', row.costPct>=85 ? 'warn' : '']" :style="{width: row.costPct + '%'}"></div></div>
+                    <span style="font-size:11px; color:#909399; width:30px">{{ row.costPct }}%</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="AI 预测毛利" width="120" align="center">
+                <template #default="{row}">
+                  <div :style="{color: row.forecastPct<0 ? '#f56c6c' : row.forecastPct<10 ? '#e6a23c' : '#67c23a', fontWeight:600, fontSize:'13px'}">
+                    {{ row.forecastPct }}%
+                  </div>
+                  <div style="font-size:11px; color:#909399">¥{{ (row.forecastProfit/10000).toFixed(1) }}万</div>
+                </template>
+              </el-table-column>
+              <el-table-column label="健康度" width="80" align="center">
+                <template #default="{row}">
+                  <span :class="['health-badge', row.health>=80 ? 'tag-green' : row.health>=60 ? 'tag-orange' : 'tag-red']">{{ row.health }}</span>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+          <div class="card">
+            <h3>AI 维保风险提示 <span class="ai-badge">AI</span></h3>
+            <ul class="kpi-list">
+              <li><span>🔴 佛山农科所 合同 Q3 到期 + 配件成本已超预算 41%，续签需上浮 15-20%</span><el-button size="small" link type="primary">查看</el-button></li>
+              <li><span>🟡 东莞市计量所 本年度巡检进度 50%，剩余 3 季度需完成 12 次，建议排密</span><el-button size="small" link type="primary">排程</el-button></li>
+              <li><span>🟡 省质检院 1260 液相健康度连续下降，建议 5 月 PM 前主动检查</span><el-button size="small" link type="primary">建单</el-button></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 维保客户详情 -->
+        <div v-if="current==='amc-customer-detail'">
+          <div class="page-title">
+            <el-button size="small" @click="current='amc-customer'">← 返回</el-button>
+            广东省XX质检院 · 维保视图
+            <span class="tag-chip tag-green">履约中</span>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="label">维保合同</div>
+              <div class="value" style="font-size:18px">HT2604-012</div>
+              <div class="sub">2026-01-01 ~ 2026-12-31 · 剩 258 天</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">维保仪器</div>
+              <div class="value">28</div>
+              <div class="sub">色谱 12 · 光谱 6 · 天平 5 · 其他 5</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">本年度服务进度</div>
+              <div class="value" style="font-size:20px">18 / 84</div>
+              <div class="sub">巡检 14 · PM 2 · 维修 2</div>
+            </div>
+            <div class="stat-card">
+              <div class="label">合同成本占比</div>
+              <div class="value" style="color:#1890ff">65%</div>
+              <div class="sub">AI 预测年末 ¥428,000 / ¥480,000</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>维保仪器清单 <span class="ai-badge">实时维保状态</span></h3>
+            <div style="display:flex; gap:10px; margin-bottom:12px">
+              <el-input placeholder="搜索品牌/型号/SN" size="small" style="width:240px"></el-input>
+              <el-select placeholder="站点" size="small" style="width:130px"></el-select>
+              <el-select placeholder="维保状态" size="small" style="width:130px"></el-select>
+              <el-select placeholder="紧急度" size="small" style="width:120px"></el-select>
+              <el-button size="small" type="primary" style="margin-left:auto">+ 发起巡检</el-button>
+              <el-button size="small">+ 发起 PM</el-button>
+            </div>
+            <el-table :data="amcInstruments" size="small">
+              <el-table-column label="仪器" min-width="200">
+                <template #default="{row}">
+                  <div style="font-weight:500">{{ row.brand }} {{ row.model }}</div>
+                  <div style="font-size:12px; color:#909399">{{ row.category }} · SN {{ row.sn }}</div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="site" label="站点" width="110" />
+              <el-table-column label="维保状态" width="100" align="center">
+                <template #default="{row}">
+                  <span :class="['tag-chip', row.amcStatus==='在保' ? 'tag-green' : row.amcStatus==='即将过保' ? 'tag-orange' : 'tag-red']">{{ row.amcStatus }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="本年度巡检" width="120">
+                <template #default="{row}">
+                  <div style="display:flex; align-items:center; gap:6px">
+                    <div class="cost-bar" style="flex:1; margin:0"><div class="fill" :style="{width: (row.inspDone/row.inspPlan*100) + '%'}"></div></div>
+                    <span style="font-size:12px">{{ row.inspDone }}/{{ row.inspPlan }}</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="下次巡检" width="100">
+                <template #default="{row}">
+                  <span :class="row.nextInspDays<=7 ? 'sla-warn' : ''" style="font-size:12px">{{ row.nextInsp }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="本年度 PM" width="100">
+                <template #default="{row}">
+                  <span v-if="row.pmDone===row.pmPlan" class="tag-chip tag-green">{{ row.pmDone }}/{{ row.pmPlan }} ✓</span>
+                  <span v-else class="tag-chip tag-blue">{{ row.pmDone }}/{{ row.pmPlan }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="下次 PM" width="100">
+                <template #default="{row}"><span style="font-size:12px">{{ row.nextPM }}</span></template>
+              </el-table-column>
+              <el-table-column label="近3月维修" width="90" align="center">
+                <template #default="{row}">
+                  <span :class="['health-badge', row.recentRepairs>=2 ? 'tag-red' : row.recentRepairs>=1 ? 'tag-orange' : 'tag-green']">{{ row.recentRepairs }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="健康度" width="80" align="center">
+                <template #default="{row}">
+                  <span :class="['health-badge', row.health>=80 ? 'tag-green' : row.health>=60 ? 'tag-orange' : 'tag-red']">{{ row.health }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="120">
+                <template #default>
+                  <el-button size="small" link type="primary">详情</el-button>
+                  <el-button size="small" link type="primary">报修</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+
+          <div class="flex-row">
+            <div class="card" style="flex:1.1">
+              <h3>成本总览 <span class="ai-badge">AI 预测</span></h3>
+              <div class="cost-row"><span>合同金额</span><span><b>¥480,000</b></span></div>
+              <div class="cost-row"><span>已发生成本</span><span style="color:#1890ff"><b>¥312,450</b></span></div>
+              <div class="cost-bar"><div class="fill" style="width:65%"></div></div>
+              <div style="font-size:12px; color:#909399; margin-bottom:10px;">成本占比 65% · 合同过半进度 32% → 成本节奏偏快</div>
+              <div class="cost-row"><span>AI 预测年末总成本</span><span><b>¥428,000</b></span></div>
+              <div class="cost-row"><span>预计毛利</span><span style="color:#67c23a"><b>¥52,000 · 10.8%</b></span></div>
+              <div class="cost-row total"><span>单台仪器年均成本</span><span>¥15,286</span></div>
+              <div class="ai-panel" style="margin-top:12px">
+                <div class="title">成本预警</div>
+                <ol>
+                  <li>当前占比 65% 超过时间进度 32%，存在超支风险</li>
+                  <li>HP6890 近月故障 2 次，预计 Q3 还将产生配件 ¥6000+</li>
+                  <li>若继续按当前速度，预测毛利可能降至 5% 以下</li>
+                </ol>
+              </div>
+            </div>
+            <div class="card" style="flex:1">
+              <h3>成本结构</h3>
+              <div v-for="c in amcCostStructure" :key="c.type" style="margin-bottom:10px">
+                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px">
+                  <span>{{ c.type }}</span>
+                  <span style="color:#606266"><b>¥{{ c.amount.toLocaleString() }}</b> · {{ c.pct }}%</span>
+                </div>
+                <div class="cost-bar"><div class="fill" :style="{width: c.pct + '%', background: c.color}"></div></div>
+              </div>
+              <div class="cost-row total" style="margin-top:10px"><span>我方总支出</span><span style="color:#f56c6c">¥312,450</span></div>
+            </div>
+            <div class="card" style="flex:1">
+              <h3>月度成本趋势</h3>
+              <div style="display:flex; align-items:end; gap:8px; height:160px; padding:10px 0; border-bottom:1px solid #ebeef5">
+                <div v-for="m in amcMonthlyTrend" :key="m.month" style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px">
+                  <div style="font-size:11px; color:#606266">{{ m.cost>0 ? '¥'+(m.cost/1000).toFixed(0)+'k' : '' }}</div>
+                  <div :style="{width:'100%', height: (m.cost/160000*140) + 'px', background: m.predict ? 'repeating-linear-gradient(45deg, #c6e2ff, #c6e2ff 4px, #e6f4ff 4px, #e6f4ff 8px)' : 'linear-gradient(to top, #1890ff, #36cfc9)', borderRadius:'3px 3px 0 0', minHeight:'4px'}"></div>
+                  <div style="font-size:11px; color:#909399">{{ m.month }}</div>
+                </div>
+              </div>
+              <div style="font-size:12px; color:#909399; margin-top:8px;">
+                <span class="tag-chip tag-blue">实际</span>
+                <span class="tag-chip" style="background:#e6f4ff; color:#606266; margin-left:6px">AI 预测</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-row">
+            <div class="card" style="flex:1.3">
+              <h3>按仪器成本分摊 <span class="ai-badge">TOP 烧钱仪器</span></h3>
+              <el-table :data="amcCostByInstrument" size="small">
+                <el-table-column prop="name" label="仪器" min-width="180">
+                  <template #default="{row}">
+                    <div style="font-weight:500">{{ row.name }}</div>
+                    <div style="font-size:11px; color:#909399">{{ row.sn }} · {{ row.site }}</div>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="repairs" label="维修次数" width="80" align="center" />
+                <el-table-column label="配件" width="90" align="right">
+                  <template #default="{row}">¥{{ row.parts.toLocaleString() }}</template>
+                </el-table-column>
+                <el-table-column label="工时" width="80" align="right">
+                  <template #default="{row}">¥{{ row.labor.toLocaleString() }}</template>
+                </el-table-column>
+                <el-table-column label="合计" width="100" align="right">
+                  <template #default="{row}">
+                    <span :style="{color: row.total>=5000 ? '#f56c6c' : row.total>=1000 ? '#e6a23c' : '#606266', fontWeight:600}">¥{{ row.total.toLocaleString() }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="占比" width="110">
+                  <template #default="{row}">
+                    <div style="display:flex; align-items:center; gap:6px">
+                      <div class="cost-bar" style="flex:1; margin:0"><div class="fill" :style="{width: (row.pct/3*100) + '%'}"></div></div>
+                      <span style="font-size:11px; width:30px">{{ row.pct }}%</span>
+                    </div>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+            <div class="card" style="flex:1">
+              <h3>工程师工时投入</h3>
+              <el-table :data="amcEngineerHours" size="small">
+                <el-table-column label="工程师">
+                  <template #default="{row}">
+                    {{ row.name }}
+                    <span v-if="row.outsourced" class="tag-chip tag-purple" style="margin-left:4px">外协</span>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="tasks" label="任务" width="60" align="center" />
+                <el-table-column label="工时" width="80" align="right">
+                  <template #default="{row}">{{ row.hours }} h</template>
+                </el-table-column>
+                <el-table-column label="单价" width="80" align="right">
+                  <template #default="{row}">¥{{ row.rate }}/h</template>
+                </el-table-column>
+                <el-table-column label="成本" width="90" align="right">
+                  <template #default="{row}"><b>¥{{ row.cost.toLocaleString() }}</b></template>
+                </el-table-column>
+              </el-table>
+              <div class="cost-row total" style="margin-top:10px"><span>工时合计</span><span>128.5 h · ¥11,540</span></div>
+            </div>
+          </div>
+
+          <div class="flex-row">
+            <div class="card" style="flex:1">
+              <h3>维保服务时间线 <span class="ai-badge">近30天</span></h3>
+              <div class="timeline-item"><div class="time">04-15 ● 巡检</div><div class="txt">1260 液相 · 张工 · 正常</div></div>
+              <div class="timeline-item"><div class="time">04-10 ● 维修 (合同内免费)</div><div class="txt">HP6890 · 更换点火线圈 · 已签字</div></div>
+              <div class="timeline-item"><div class="time">04-05 ● 巡检</div><div class="txt">XS205 天平 · 李工 · 正常</div></div>
+              <div class="timeline-item"><div class="time">03-28 ● PM</div><div class="txt">iCAP 7400 · 张工 · 合格</div></div>
+              <div class="timeline-item"><div class="time">03-18 ● 维修 (合同内免费)</div><div class="txt">HP6890 · Err 23 · 已签字</div></div>
+            </div>
+            <div class="card" style="flex:1">
+              <h3>本年度 AI 维保建议 <span class="ai-badge">AI</span></h3>
+              <div class="ai-panel">
+                <div class="title">重点关注</div>
+                <ol>
+                  <li>HP6890 近 3 月故障 2 次，建议 5 月 PM 时重点检查点火系统，备足配件</li>
+                  <li>1260 液相健康度从 82 降至 68，检测器损耗偏快，Q2 PM 提前 2 周</li>
+                  <li>Shimadzu GC-2010 已过保但仍在使用，建议推动客户纳入下年度 AMC</li>
+                </ol>
+              </div>
+              <div class="ai-panel" style="background:#f0f9eb; border-color:#b3e19d">
+                <div class="title" style="color:#67c23a">优化机会</div>
+                <ol>
+                  <li>一楼色谱室 4 台仪器巡检时间接近，建议合并一次上门（节省差旅 ¥320）</li>
+                  <li>本年度已完成 18/84 次服务，进度良好</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>季度维保报告</h3>
+            <el-table :data="amcReports" size="small">
+              <el-table-column prop="period" label="周期" width="120" />
+              <el-table-column prop="type" label="类型" width="160" />
+              <el-table-column prop="summary" label="摘要" />
+              <el-table-column prop="status" label="状态" width="100">
+                <template #default="{row}">
+                  <span :class="['tag-chip', row.status==='已发送' ? 'tag-green' : row.status==='待审' ? 'tag-orange' : 'tag-blue']">{{ row.status }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="180">
+                <template #default>
+                  <el-button size="small" link type="primary">预览</el-button>
+                  <el-button size="small" link type="primary">下载</el-button>
+                  <el-button size="small" link type="primary">推送客户</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        </div>
+
+        <!-- 客户管理 -->
+        <div v-if="current==='customer'">
+          <div class="page-title">客户管理</div>
+          <div class="card">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+              <el-input placeholder="搜索客户名 / 信用代码" size="small" style="width:260px"></el-input>
+              <el-button type="primary" size="small">+ 新增客户</el-button>
+            </div>
+            <el-table :data="customers" size="small" @row-click="showCustomer" style="width:100%; cursor:pointer">
+              <el-table-column prop="name" label="客户名称" min-width="180" />
+              <el-table-column prop="region" label="区域" width="80" />
+              <el-table-column prop="instCount" label="仪器数" width="80" />
+              <el-table-column label="在保 / 过保" width="130">
+                <template #default="{row}">
+                  <span :class="['health-badge', row.overdue===0 ? 'tag-green' : row.overdue<=5 ? 'tag-orange' : 'tag-red']">
+                    {{ row.inWarranty }} / {{ row.overdue }}
+                  </span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="activeContracts" label="有效合同" width="90" />
+              <el-table-column prop="monthTasks" label="本月待服务" width="110" />
+              <el-table-column prop="receivable" label="应收账款" width="110" />
+            </el-table>
+          </div>
+          <div class="card">
+            <h3>AI 客户健康提示 <span class="ai-badge">AI</span></h3>
+            <ul class="kpi-list">
+              <li><span>佛山农科所 44% 仪器已过保 + 应收 ¥8.5万逾期，建议跟进</span><el-button size="small" link type="primary">处理</el-button></li>
+              <li><span>3 家客户合同 6 月内到期，建议本月启动续签谈判</span><el-button size="small" link type="primary">查看</el-button></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 客户详情（仪器清单） -->
+        <div v-if="current==='customer-detail'">
+          <div class="page-title">
+            <el-button size="small" @click="current='customer'">← 返回</el-button>
+            广东省XX质检院
+          </div>
+          <div class="card">
+            <el-tabs v-model="custTab">
+              <el-tab-pane label="基本信息" name="base">
+                <div style="padding:12px; color:#606266; font-size:13px;">
+                  统一社会信用代码：12440000MB1E23456X &nbsp;&nbsp; 级别：省级 &nbsp;&nbsp; 区域：广州<br/>
+                  开票信息：广东省XX质检院 / 广州农行越秀支行 / 44-0123-4567<br/>
+                  服务年限：5 年 &nbsp;&nbsp; 累计合同金额：¥245 万
+                </div>
+              </el-tab-pane>
+              <el-tab-pane label="站点 (5)" name="sites">
+                <el-table :data="sites" size="small">
+                  <el-table-column prop="name" label="站点" />
+                  <el-table-column prop="addr" label="地址" />
+                  <el-table-column prop="contact" label="联系人" />
+                  <el-table-column prop="inst" label="仪器数" width="80" />
+                </el-table>
+              </el-tab-pane>
+              <el-tab-pane label="仪器清单 (63)" name="instruments">
+                <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+                  <el-input placeholder="搜索 品牌/型号/序列号" size="small" style="width:240px"></el-input>
+                  <el-select placeholder="站点" size="small" style="width:130px"></el-select>
+                  <el-select placeholder="合同" size="small" style="width:140px"></el-select>
+                  <el-select placeholder="状态" size="small" style="width:110px"></el-select>
+                  <el-button size="small">导出</el-button>
+                  <el-button size="small" type="primary">+ 新增仪器</el-button>
+                </div>
+                <div style="background:#f5f7fa; border-radius:6px; padding:10px 14px; margin-bottom:12px; font-size:13px; color:#606266;">
+                  总数 <b style="color:#1f2d3d">63</b> · 在保 <b style="color:#67c23a">58</b> · 过保 <b style="color:#f56c6c">5</b> · 本月待 PM <b>7</b> · 本月待巡检 <b>12</b>
+                </div>
+                <el-table :data="instruments" size="small">
+                  <el-table-column label="品牌/型号" min-width="180">
+                    <template #default="{row}">
+                      <div style="font-weight:500">{{ row.brand }} {{ row.model }}</div>
+                      <div style="font-size:12px; color:#909399">{{ row.category }}</div>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="sn" label="序列号" width="130" />
+                  <el-table-column prop="site" label="所在站点" width="120" />
+                  <el-table-column label="合同" width="150">
+                    <template #default="{row}">
+                      <span v-if="row.contract" class="tag-chip tag-green">{{ row.contract }}</span>
+                      <span v-else class="tag-chip tag-red">无合同</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="健康度" width="90">
+                    <template #default="{row}">
+                      <span :class="['health-badge', row.health>=80 ? 'tag-green' : row.health>=60 ? 'tag-orange' : 'tag-red']">{{ row.health }}</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="nextService" label="下次服务" width="140" />
+                </el-table>
+                <div class="ai-panel" style="margin-top:14px">
+                  <div class="title">AI 客户仪器画像</div>
+                  <ul style="margin:0; padding-left:18px; line-height:1.8;">
+                    <li>63 台仪器中，色谱类占 42%，故障集中在点火系统</li>
+                    <li>5 台已过保未续签，建议优先推动：Shimadzu GC-2010 等</li>
+                    <li>液相 1260 健康度下降，建议 5 月 PM 时加强检测器清洗</li>
+                  </ul>
+                </div>
+              </el-tab-pane>
+              <el-tab-pane label="合同 (3)" name="contracts">
+                <el-table :data="customerContracts" size="small">
+                  <el-table-column prop="no" label="合同号" />
+                  <el-table-column prop="type" label="类型" width="100" />
+                  <el-table-column prop="period" label="起止" width="210" />
+                  <el-table-column prop="amount" label="金额" width="110" />
+                  <el-table-column prop="status" label="状态" width="90" />
+                </el-table>
+              </el-tab-pane>
+              <el-tab-pane label="历史任务" name="tasks">
+                <el-empty description="共 168 条任务记录，按时间倒序显示..." />
+              </el-tab-pane>
+              <el-tab-pane label="应收账款" name="ar">
+                <el-empty description="¥12.6万，账龄 0-30 天 ¥8.1万 / 30-60 天 ¥4.5万" />
+              </el-tab-pane>
+            </el-tabs>
+          </div>
+        </div>
+
+        <!-- 仪器管理（全局数据库） -->
+        <div v-if="current==='instrument'">
+          <div class="page-title">仪器管理 <span class="tag">全局仪器数据库</span></div>
+
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">仪器总数</div><div class="value">512</div><div class="sub">本月 +8</div></div>
+            <div class="stat-card"><div class="label">在保中</div><div class="value" style="color:#67c23a">428</div><div class="sub">83.6%</div></div>
+            <div class="stat-card"><div class="label">已过保</div><div class="value" style="color:#f56c6c">64</div><div class="sub danger">20 台待续签跟进</div></div>
+            <div class="stat-card"><div class="label">未贴二维码</div><div class="value" style="color:#e6a23c">18</div><div class="sub warn">建议批量补贴</div></div>
+          </div>
+
+          <div class="flex-row">
+            <div class="card" style="flex:1.2">
+              <h3>品牌分布 TOP</h3>
+              <div v-for="b in brandStats" :key="b.brand" style="margin-bottom:10px">
+                <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px">
+                  <span>{{ b.brand }}</span><span style="color:#909399">{{ b.count }} 台 · 故障率 {{ b.failRate }}%</span>
+                </div>
+                <div class="cost-bar"><div :class="['fill', b.failRate>=8 ? 'warn' : '']" :style="{width: (b.count/180*100) + '%'}"></div></div>
+              </div>
+            </div>
+            <div class="card" style="flex:1">
+              <h3>类别分布</h3>
+              <ul class="kpi-list">
+                <li><span>色谱类（气相/液相/离子）</span><b>196 台</b></li>
+                <li><span>光谱类（紫外/红外/ICP）</span><b>128 台</b></li>
+                <li><span>质谱类</span><b>42 台</b></li>
+                <li><span>天平/称量</span><b>68 台</b></li>
+                <li><span>电化学</span><b>34 台</b></li>
+                <li><span>其他</span><b>44 台</b></li>
+              </ul>
+            </div>
+            <div class="card" style="flex:1">
+              <h3>AI 型号级洞察 <span class="ai-badge">AI</span></h3>
+              <div class="ai-panel">
+                <div class="title">高故障型号</div>
+                <ol>
+                  <li>Agilent HP6890（28 台）近 6 月 9 次故障，集中在点火系统</li>
+                  <li>Shimadzu GC-2010（14 台）8 次故障，检测器污染为主</li>
+                </ol>
+              </div>
+              <div class="ai-panel" style="background:#f0f9eb; border-color:#b3e19d">
+                <div class="title" style="color:#67c23a">备件建议</div>
+                <ol>
+                  <li>HP6890 点火线圈：当前库存 3，建议补至 8</li>
+                  <li>1260 泵密封件：在保 22 台，建议备 4 套</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap">
+              <el-input placeholder="搜索 品牌/型号/SN/客户" size="small" style="width:260px"></el-input>
+              <el-select placeholder="品牌" size="small" style="width:120px"></el-select>
+              <el-select placeholder="类别" size="small" style="width:130px"></el-select>
+              <el-select placeholder="客户" size="small" style="width:140px"></el-select>
+              <el-select placeholder="在保状态" size="small" style="width:120px"></el-select>
+              <el-select placeholder="健康度" size="small" style="width:110px"></el-select>
+              <el-button size="small" style="margin-left:auto">导出 Excel</el-button>
+              <el-button size="small">批量打印二维码</el-button>
+              <el-button size="small" type="primary">+ 新增仪器</el-button>
+              <el-button size="small">批量导入</el-button>
+            </div>
+            <el-table :data="allInstruments" size="small">
+              <el-table-column type="selection" width="40" />
+              <el-table-column label="仪器" min-width="200">
+                <template #default="{row}">
+                  <div style="font-weight:500">{{ row.brand }} {{ row.model }}</div>
+                  <div style="font-size:12px; color:#909399">{{ row.category }}</div>
+                </template>
+              </el-table-column>
+              <el-table-column prop="sn" label="序列号" width="120" />
+              <el-table-column prop="customer" label="所属客户" min-width="140" />
+              <el-table-column prop="site" label="站点" width="110" />
+              <el-table-column label="在保" width="100">
+                <template #default="{row}">
+                  <span v-if="row.contract" class="tag-chip tag-green">在保</span>
+                  <span v-else class="tag-chip tag-red">已过保</span>
+                  <div v-if="row.contract" style="font-size:11px; color:#909399">{{ row.contract }}</div>
+                </template>
+              </el-table-column>
+              <el-table-column label="健康度" width="80" align="center">
+                <template #default="{row}">
+                  <span :class="['health-badge', row.health>=80 ? 'tag-green' : row.health>=60 ? 'tag-orange' : 'tag-red']">{{ row.health }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="累计维修" width="90" align="center">
+                <template #default="{row}">
+                  <span :class="['health-badge', row.totalRepairs>=5 ? 'tag-red' : row.totalRepairs>=2 ? 'tag-orange' : 'tag-green']">{{ row.totalRepairs }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="lastService" label="最近服务" width="110" />
+              <el-table-column label="二维码" width="80" align="center">
+                <template #default="{row}">
+                  <span v-if="row.qrPrinted" class="tag-chip tag-green">✓</span>
+                  <span v-else class="tag-chip tag-orange">未贴</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="140">
+                <template #default>
+                  <el-button size="small" link type="primary">档案</el-button>
+                  <el-button size="small" link type="primary">履历</el-button>
+                  <el-button size="small" link type="primary">二维码</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+
+          <div class="card">
+            <h3>型号主数据 <span class="ai-badge">知识库联动</span></h3>
+            <div style="color:#606266; font-size:13px; margin-bottom:10px">
+              同一型号的标准巡检项、PM 项、常见故障、维修手册在这里统一管理，避免重复录入。诊断 Agent 会优先检索此处的型号知识。
+            </div>
+            <el-table :data="modelMaster" size="small">
+              <el-table-column label="型号">
+                <template #default="{row}">{{ row.brand }} {{ row.model }}</template>
+              </el-table-column>
+              <el-table-column prop="category" label="类别" width="130" />
+              <el-table-column prop="count" label="在管数量" width="90" align="center" />
+              <el-table-column prop="inspItems" label="巡检项" width="80" align="center" />
+              <el-table-column prop="pmItems" label="PM 项" width="80" align="center" />
+              <el-table-column prop="cases" label="案例库" width="80" align="center" />
+              <el-table-column prop="manual" label="手册" width="100" align="center">
+                <template #default="{row}">
+                  <span v-if="row.manual" class="tag-chip tag-green">已上传</span>
+                  <span v-else class="tag-chip tag-orange">缺失</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="180">
+                <template #default>
+                  <el-button size="small" link type="primary">编辑模板</el-button>
+                  <el-button size="small" link type="primary">上传手册</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        </div>
+
+        <!-- 合同管理 -->
+        <div v-if="current==='contract'">
+          <div class="page-title">合同管理</div>
+          <div class="card">
+            <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+              <el-input placeholder="合同号/客户" size="small" style="width:240px"></el-input>
+              <el-select placeholder="类型" size="small" style="width:120px"></el-select>
+              <el-select placeholder="状态" size="small" style="width:120px"></el-select>
+              <el-button type="primary" size="small" style="margin-left:auto">+ 新建合同</el-button>
+            </div>
+            <el-table :data="contracts" size="small" @row-click="showContract" style="cursor:pointer">
+              <el-table-column prop="no" label="合同号" width="140" />
+              <el-table-column prop="customer" label="客户" min-width="180" />
+              <el-table-column label="类型" width="100">
+                <template #default="{row}">
+                  <span :class="['tag-chip', row.type==='包年维保' ? 'tag-green' : row.type==='维修' ? 'tag-blue' : 'tag-orange']">{{ row.type }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column prop="period" label="起止" width="200" />
+              <el-table-column prop="amount" label="金额" width="110" />
+              <el-table-column prop="costPct" label="已发生成本" width="180">
+                <template #default="{row}">
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <div class="cost-bar" style="flex:1; margin:0">
+                      <div :class="['fill', row.costPct > 85 ? 'warn' : '']" :style="{width: row.costPct + '%'}"></div>
+                    </div>
+                    <span style="font-size:12px; color:#606266; width:35px;">{{ row.costPct }}%</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="状态" width="90">
+                <template #default="{row}">
+                  <span :class="['tag-chip', 'tag-green']">履约中</span>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+        </div>
+
+        <!-- 合同详情 -->
+        <div v-if="current==='contract-detail'">
+          <div class="page-title">
+            <el-button size="small" @click="current='contract'">← 返回</el-button>
+            HT202604-0012 · 广东省XX质检院 · 包年维保
+            <span class="tag-chip tag-green">履约中</span>
+          </div>
+          <div class="card">
+            <div style="display: flex; gap: 20px; color: #606266; font-size: 13px; margin-bottom: 10px;">
+              <span>起止：2026-01-01 ~ 2026-12-31</span>
+              <span>金额：¥ 480,000</span>
+              <span>仪器：28 台</span>
+              <span>报告周期：季度</span>
+              <span style="margin-left:auto">
+                <el-button size="small">打印</el-button>
+                <el-button size="small">变更</el-button>
+                <el-button size="small" type="primary">续签</el-button>
+              </span>
+            </div>
+            <el-tabs v-model="contractTab">
+              <el-tab-pane label="基本信息" name="base">
+                <div style="padding: 12px; font-size: 13px; color: #606266; line-height: 2;">
+                  合同主体：广东省XX质检院 · 统一社会信用代码 12440000MB1E23456X<br/>
+                  付款条款：款到开票，半年两付<br/>
+                  签订日期：2025-12-15 &nbsp;&nbsp; 经办：陈总 / 李后勤<br/>
+                  附件：合同扫描件.pdf &nbsp; 中标通知书.pdf &nbsp; 技术响应.docx
+                </div>
+              </el-tab-pane>
+
+              <el-tab-pane label="仪器清单 (28)" name="inst">
+                <el-table :data="instruments.slice(0,5)" size="small">
+                  <el-table-column label="品牌/型号">
+                    <template #default="{row}">{{ row.brand }} {{ row.model }}</template>
+                  </el-table-column>
+                  <el-table-column prop="sn" label="序列号" />
+                  <el-table-column prop="site" label="站点" />
+                  <el-table-column label="巡检/年" width="80"><template #default="{}">4</template></el-table-column>
+                  <el-table-column label="PM/年" width="80"><template #default="{}">1</template></el-table-column>
+                  <el-table-column label="配件承担" width="100"><template #default="{}">全部承担</template></el-table-column>
+                </el-table>
+                <div style="color:#909399; font-size:12px; margin-top:10px">显示 5 / 28 条</div>
+              </el-tab-pane>
+
+              <el-tab-pane label="SLA 条款" name="sla">
+                <el-table :data="slaData" size="small">
+                  <el-table-column prop="pri" label="优先级" />
+                  <el-table-column prop="resp" label="响应时效" />
+                  <el-table-column prop="arrive" label="到场时效" />
+                  <el-table-column prop="fix" label="修复时效" />
+                </el-table>
+              </el-tab-pane>
+
+              <el-tab-pane label="耗材清单" name="consum">
+                <el-table :data="consumables" size="small">
+                  <el-table-column prop="name" label="耗材名称" />
+                  <el-table-column prop="spec" label="规格" />
+                  <el-table-column prop="unit" label="单位" width="60" />
+                  <el-table-column prop="price" label="客户单价" width="100" />
+                  <el-table-column prop="quota" label="年度额度" width="90" />
+                </el-table>
+                <div class="note" style="margin-top:10px">耗材为客户自付项，超额部分按标准价另开票。</div>
+              </el-tab-pane>
+
+              <el-tab-pane label="成本台账" name="cost">
+                <div class="flex-row">
+                  <div class="card" style="flex:1; margin:0; background:#fafafa">
+                    <h3>总览 <span class="ai-badge">AI 预测</span></h3>
+                    <div class="cost-row"><span>合同金额</span><span><b>¥480,000</b></span></div>
+                    <div class="cost-row"><span>已发生成本</span><span style="color:#1890ff"><b>¥312,450</b></span></div>
+                    <div class="cost-bar"><div class="fill" style="width:65%"></div></div>
+                    <div style="font-size:12px; color:#909399; margin-bottom:10px;">成本占比 65%</div>
+                    <div class="cost-row"><span>AI 预测年末总成本</span><span><b>¥428,000</b></span></div>
+                    <div class="cost-row"><span>预测毛利</span><span style="color:#67c23a"><b>¥52,000 · 10.8%</b></span></div>
+                    <div class="ai-panel" style="margin-top:12px">
+                      <div class="title">AI 风险提示</div>
+                      <ol>
+                        <li>HP6890 近 3 月故障 2 次，建议主动 PM</li>
+                        <li>液相 1260 检测器损耗偏高，Q3 可能追加配件支出 ¥8,000</li>
+                      </ol>
+                    </div>
+                  </div>
+                  <div class="card" style="flex:1; margin:0; background:#fafafa">
+                    <h3>成本结构</h3>
+                    <div class="cost-row"><span>配件成本</span><span>¥198,200</span></div>
+                    <div class="cost-row"><span>工时成本</span><span>¥92,000</span></div>
+                    <div class="cost-row"><span>差旅</span><span>¥22,250</span></div>
+                    <div class="cost-row total"><span>合计</span><span style="color:#f56c6c">¥312,450</span></div>
+                    <div style="margin-top:14px">
+                      <div style="font-size:13px; font-weight:500; margin-bottom:6px">工程师工时投入</div>
+                      <div class="cost-row"><span>张工</span><span>68.5 h</span></div>
+                      <div class="cost-row"><span>李工</span><span>42.0 h</span></div>
+                      <div class="cost-row"><span>王工 (外协)</span><span>18.0 h</span></div>
+                    </div>
+                  </div>
+                </div>
+              </el-tab-pane>
+
+              <el-tab-pane label="服务计划" name="plan">
+                <el-empty description="本合同已自动生成 56 次巡检 + 28 次 PM，详见日历视图"></el-empty>
+              </el-tab-pane>
+
+              <el-tab-pane label="关联任务" name="tasks">
+                <el-table :data="contractTasks" size="small">
+                  <el-table-column prop="no" label="任务号" />
+                  <el-table-column prop="type" label="类型" />
+                  <el-table-column prop="inst" label="仪器" />
+                  <el-table-column prop="status" label="状态" />
+                  <el-table-column prop="cost" label="成本" />
+                </el-table>
+              </el-tab-pane>
+
+              <el-tab-pane label="报告" name="reports">
+                <el-table :data="reports" size="small">
+                  <el-table-column prop="period" label="周期" />
+                  <el-table-column prop="type" label="类型" />
+                  <el-table-column prop="status" label="状态" />
+                  <el-table-column prop="generated" label="生成时间" />
+                  <el-table-column label="操作">
+                    <template #default>
+                      <el-button size="small" link type="primary">预览</el-button>
+                      <el-button size="small" link type="primary">下载</el-button>
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </el-tab-pane>
+            </el-tabs>
+          </div>
+        </div>
+
+        <!-- 任务看板 -->
+        <div v-if="current==='task'">
+          <div class="page-title">服务任务中心</div>
+          <div class="card">
+            <div style="display:flex; gap:10px; margin-bottom:14px">
+              <el-input placeholder="任务号 / 客户" size="small" style="width:240px"></el-input>
+              <el-select placeholder="类型" size="small" style="width:120px"></el-select>
+              <el-select placeholder="工程师" size="small" style="width:120px"></el-select>
+              <el-button size="small">筛选</el-button>
+              <el-button type="primary" size="small" style="margin-left:auto">+ 新建任务</el-button>
+            </div>
+            <div class="kanban">
+              <div class="kanban-col" v-for="col in kanban" :key="col.key">
+                <div class="title"><span>{{ col.label }}</span><span>{{ col.tasks.length }}</span></div>
+                <div v-for="t in col.tasks" :key="t.no" :class="['task-card', t.cls]" @click="showTask(t)">
+                  <div class="t-no">{{ t.no }}</div>
+                  <div><span class="t-type">{{ t.type }}</span><span class="t-cust">{{ t.cust }}</span></div>
+                  <div class="t-desc">{{ t.desc }}</div>
+                  <div class="t-footer">
+                    <span>{{ t.eng }}</span>
+                    <span :class="t.slaCls">{{ t.sla }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 服务日历 -->
+        <div v-if="current==='calendar'">
+          <div class="page-title">服务日历（巡检 + PM）</div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; margin-bottom:14px">
+              <div>
+                <el-button size="small">◀ 上月</el-button>
+                <span style="margin: 0 14px; font-weight:600">2026 年 4 月</span>
+                <el-button size="small">下月 ▶</el-button>
+              </div>
+              <el-button size="small" type="primary">AI 路线优化</el-button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:6px; font-size:12px; color:#909399; margin-bottom:6px; text-align:center;">
+              <div>周一</div><div>周二</div><div>周三</div><div>周四</div><div>周五</div><div>周六</div><div>周日</div>
+            </div>
+            <div class="calendar">
+              <div class="cal-cell" v-for="d in calendar" :key="d.date">
+                <div class="date">{{ d.date }}</div>
+                <div v-for="e in d.events" :key="e.text" :class="['ev', e.cls]">
+                  <div>{{ e.text }}</div>
+                  <div class="ev-eng">👷 {{ e.eng }}</div>
+                </div>
+              </div>
+            </div>
+            <div class="ai-panel" style="margin-top:16px">
+              <div class="title">AI 本周调度建议</div>
+              <ol>
+                <li>4/13 质检院 & 4/15 疾控 同在天河区，建议合并为 4/14 一次上门</li>
+                <li>张工下周 5 天任务饱和，4/17 急修建议转派王工</li>
+                <li>预计合并行程可减少差旅费 ¥680 / 周</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- 仓库采购 -->
+        <div v-if="current==='warehouse'">
+          <div class="page-title">仓库采购管理</div>
+
+          <div class="stat-grid">
+            <div class="stat-card"><div class="label">配件 SKU</div><div class="value">186</div><div class="sub">库存总值 ¥ 48.2 万</div></div>
+            <div class="stat-card"><div class="label">耗材 SKU</div><div class="value">72</div><div class="sub">库存总值 ¥ 3.6 万</div></div>
+            <div class="stat-card"><div class="label">低于安全库存</div><div class="value" style="color:#e6a23c">12</div><div class="sub warn">需补货</div></div>
+            <div class="stat-card"><div class="label">待审批采购</div><div class="value" style="color:#f56c6c">5</div><div class="sub danger">¥ 8,450</div></div>
+          </div>
+
+          <div class="card">
+            <el-tabs v-model="whTab">
+              <el-tab-pane label="采购申请" name="purchase">
+                <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap">
+                  <el-input placeholder="申请编号 / 申请人" size="small" style="width:240px"></el-input>
+                  <el-select placeholder="状态" size="small" style="width:140px"></el-select>
+                  <el-select placeholder="紧急度" size="small" style="width:120px"></el-select>
+                  <el-select placeholder="平台来源" size="small" style="width:120px"></el-select>
+                  <el-date-picker type="daterange" size="small" style="width:260px"></el-date-picker>
+                  <el-button size="small" style="margin-left:auto">导出</el-button>
+                  <el-button size="small" type="primary">+ 新建采购申请</el-button>
+                </div>
+                <el-table :data="purchaseRequests" size="small">
+                  <el-table-column type="expand">
+                    <template #default="{row}">
+                      <div style="padding: 12px 24px; background:#fafafa">
+                        <div style="font-weight:600; margin-bottom:10px">商品明细（{{ row.items.length }}）</div>
+                        <div v-for="item in row.items" :key="item.name" style="background:#fff; border:1px solid #ebeef5; border-radius:6px; padding:12px; margin-bottom:10px">
+                          <div style="display:flex; gap:14px">
+                            <div style="width:80px; height:80px; background:#f5f7fa; border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:11px; color:#c0c4cc; flex-shrink:0">📷 商品图</div>
+                            <div style="flex:1">
+                              <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px">
+                                <span :class="['tag-chip', item.platform==='淘宝' ? 'tag-orange' : item.platform==='咸鱼' ? 'tag-blue' : 'tag-green']">{{ item.platform }}</span>
+                                <span style="font-weight:500">{{ item.name }}</span>
+                                <span style="color:#909399; font-size:12px">×{{ item.qty }} {{ item.unit }}</span>
+                              </div>
+                              <div style="font-size:12px; color:#606266; line-height:1.6; margin-bottom:4px">{{ item.title }}</div>
+                              <div style="font-size:12px; color:#909399">
+                                卖家: {{ item.shop }} · 信誉 {{ item.shopRating }}
+                                <a :href="item.url" target="_blank" style="color:#1890ff; margin-left:10px">查看链接 →</a>
+                              </div>
+                              <div style="margin-top:6px"><span style="color:#f56c6c; font-weight:600; font-size:15px">¥{{ item.price }}</span> <span style="color:#909399; font-size:12px">× {{ item.qty }} = ¥{{ item.price * item.qty }}</span></div>
+                            </div>
+                          </div>
+                        </div>
+                        <div style="margin-top:10px; font-size:13px;">
+                          <b>审批流</b>
+                          <div style="margin-top:6px; display:flex; gap:20px; font-size:12px;">
+                            <div v-for="s in row.approvalFlow" :key="s.role">
+                              <span :class="['tag-chip', s.action==='待审批' ? 'tag-orange' : s.action==='已拒绝' ? 'tag-red' : 'tag-green']">{{ s.role }} · {{ s.action }}</span>
+                              <div style="color:#909399; margin-top:2px">{{ s.name }}{{ s.at ? ' · ' + s.at : '' }}</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div style="margin-top:12px; text-align:right">
+                          <el-button v-if="row.status==='待审批'" size="small" type="success">批准</el-button>
+                          <el-button v-if="row.status==='待审批'" size="small" type="danger">拒绝</el-button>
+                          <el-button v-if="row.status==='待采购'" size="small" type="primary">开始采购</el-button>
+                          <el-button v-if="row.status==='采购中'" size="small" type="primary">登记到货</el-button>
+                          <el-button size="small">查看详情</el-button>
+                        </div>
+                      </div>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="no" label="申请号" width="130" />
+                  <el-table-column prop="applicant" label="申请人" width="80" />
+                  <el-table-column label="关联" width="120">
+                    <template #default="{row}">
+                      <span v-if="row.taskRef" class="tag-chip tag-blue">{{ row.taskRef }}</span>
+                      <span v-else style="color:#c0c4cc; font-size:12px">—</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="reason" label="采购原因" min-width="200" show-overflow-tooltip />
+                  <el-table-column label="紧急度" width="80">
+                    <template #default="{row}">
+                      <span :class="['tag-chip', row.priority==='紧急' ? 'tag-red' : row.priority==='普通' ? 'tag-blue' : 'tag-orange']">{{ row.priority }}</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="来源" width="100">
+                    <template #default="{row}">
+                      <span v-for="p in row.platforms" :key="p" :class="['tag-chip', p==='淘宝' ? 'tag-orange' : p==='咸鱼' ? 'tag-blue' : 'tag-green']" style="margin-right:2px">{{ p }}</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="金额" width="100" align="right">
+                    <template #default="{row}"><b>¥{{ row.total.toLocaleString() }}</b></template>
+                  </el-table-column>
+                  <el-table-column label="状态" width="100">
+                    <template #default="{row}">
+                      <span :class="['tag-chip', row.status==='待审批' ? 'tag-orange' : row.status==='已拒绝' ? 'tag-red' : row.status==='已入库' ? 'tag-green' : 'tag-blue']">{{ row.status }}</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="reqDate" label="申请时间" width="110" />
+                </el-table>
+              </el-tab-pane>
+
+              <el-tab-pane label="配件库存" name="parts">
+                <el-table :data="partsInventory" size="small">
+                  <el-table-column prop="sku" label="SKU" width="120" />
+                  <el-table-column prop="name" label="名称" min-width="200" />
+                  <el-table-column prop="brand" label="品牌" width="100" />
+                  <el-table-column prop="category" label="类别" width="110" />
+                  <el-table-column prop="qty" label="库存" width="80" align="center">
+                    <template #default="{row}">
+                      <span :class="['health-badge', row.qty<row.safety ? 'tag-red' : row.qty<row.safety*2 ? 'tag-orange' : 'tag-green']">{{ row.qty }}</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="safety" label="安全库存" width="90" align="center" />
+                  <el-table-column prop="avgCost" label="平均成本" width="100" align="right">
+                    <template #default="{row}">¥{{ row.avgCost }}</template>
+                  </el-table-column>
+                  <el-table-column prop="value" label="总值" width="100" align="right">
+                    <template #default="{row}">¥{{ (row.qty * row.avgCost).toLocaleString() }}</template>
+                  </el-table-column>
+                  <el-table-column label="操作" width="150">
+                    <template #default>
+                      <el-button size="small" link type="primary">流水</el-button>
+                      <el-button size="small" link type="primary">补货</el-button>
+                    </template>
+                  </el-table-column>
+                </el-table>
+                <div class="ai-panel" style="margin-top:12px">
+                  <div class="title">AI 补货建议</div>
+                  <ol>
+                    <li>HP6890 点火线圈：按近 3 月消耗速度，建议补货 5 个（成本约 ¥1,400）</li>
+                    <li>1260 泵密封件：在保 22 台，目前库存 2，建议备至 4</li>
+                    <li>多品牌通用 0.22μm 过滤膜：常用耗材，建议月补 50 张</li>
+                  </ol>
+                </div>
+              </el-tab-pane>
+
+              <el-tab-pane label="耗材库存" name="consum">
+                <el-table :data="consumableInventory" size="small">
+                  <el-table-column prop="sku" label="SKU" width="120" />
+                  <el-table-column prop="name" label="名称" min-width="200" />
+                  <el-table-column prop="spec" label="规格" width="150" />
+                  <el-table-column prop="qty" label="库存" width="80" align="center" />
+                  <el-table-column prop="unit" label="单位" width="70" />
+                  <el-table-column prop="unitPrice" label="单价" width="90" align="right">
+                    <template #default="{row}">¥{{ row.unitPrice }}</template>
+                  </el-table-column>
+                </el-table>
+              </el-tab-pane>
+
+              <el-tab-pane label="出入库流水" name="flow">
+                <el-table :data="inventoryFlow" size="small">
+                  <el-table-column prop="date" label="日期" width="140" />
+                  <el-table-column prop="type" label="类型" width="80">
+                    <template #default="{row}">
+                      <span :class="['tag-chip', row.type==='入库' ? 'tag-green' : row.type==='出库' ? 'tag-blue' : 'tag-orange']">{{ row.type }}</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="name" label="物品" min-width="180" />
+                  <el-table-column prop="qty" label="数量" width="80" align="center" />
+                  <el-table-column prop="amount" label="金额" width="100" align="right">
+                    <template #default="{row}">¥{{ row.amount }}</template>
+                  </el-table-column>
+                  <el-table-column prop="ref" label="关联单据" width="140" />
+                  <el-table-column prop="owner" label="成本归属" width="100" />
+                  <el-table-column prop="operator" label="操作人" width="90" />
+                </el-table>
+              </el-tab-pane>
+            </el-tabs>
+          </div>
+        </div>
+
+        <!-- 工程师端预览 -->
+        <div v-if="current==='engineer'">
+          <div class="page-title">工程师端预览 <span class="tag">App 与 H5 同源</span></div>
+          <div class="note">这是嵌入在 PC 里的手机模拟。实际工程师会通过 App 或浏览器打开。</div>
+          <div class="mobile-demo-grid">
+
+            <div>
+              <h3 style="text-align:center; color:#606266; margin-bottom:10px">今日任务</h3>
+              <div class="phone-frame">
+                <div class="phone-screen">
+                  <div class="phone-status"><span>9:41</span><span>97%</span></div>
+                  <div class="phone-nav">张工 · 今日</div>
+                  <div class="phone-body">
+                    <div style="display:flex; gap:8px; margin-bottom:12px">
+                      <el-button size="small" style="flex:1">扫码</el-button>
+                      <el-button size="small" style="flex:1">接单</el-button>
+                      <el-button size="small" style="flex:1">知识库</el-button>
+                    </div>
+                    <div class="phone-action" style="background:#fef0f0; border-left:3px solid #f56c6c">
+                      <div class="ico" style="background:#fde2e2; color:#f56c6c">修</div>
+                      <div style="flex:1">
+                        <div style="font-weight:600; font-size:13px">质检院 · HP6890</div>
+                        <div style="color:#606266; font-size:12px">Err 23 点火故障</div>
+                        <div style="color:#f56c6c; font-size:12px; margin-top:2px">SLA 还剩 1h20m</div>
+                      </div>
+                    </div>
+                    <div class="phone-action">
+                      <div class="ico">巡</div>
+                      <div style="flex:1">
+                        <div style="font-weight:600; font-size:13px">疾控中心 · 4 台</div>
+                        <div style="color:#606266; font-size:12px">天平×3 + 色谱×1</div>
+                      </div>
+                    </div>
+                    <div class="phone-action">
+                      <div class="ico" style="background:#f0f9eb; color:#67c23a">PM</div>
+                      <div style="flex:1">
+                        <div style="font-weight:600; font-size:13px">农科所 · 1260 液相</div>
+                        <div style="color:#606266; font-size:12px">年度 PM</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="text-align:center; color:#606266; margin-bottom:10px">任务执行 + AI 诊断</h3>
+              <div class="phone-frame">
+                <div class="phone-screen">
+                  <div class="phone-status"><span>9:41</span><span>97%</span></div>
+                  <div class="phone-nav">T-2604-032 · 维修</div>
+                  <div class="phone-body">
+                    <div style="font-weight:600; font-size:14px">HP6890 气相色谱仪</div>
+                    <div style="font-size:12px; color:#606266; margin-bottom:10px">省质检院 · 合同内免费</div>
+                    <el-button type="primary" size="small" style="width:100%; margin-bottom:10px">到场签到 (GPS)</el-button>
+                    <div style="font-size:12px; color:#909399; margin-bottom:4px">故障现象</div>
+                    <div style="font-size:13px; margin-bottom:10px">开机报错 Err 23，点火不成功</div>
+
+                    <div class="ai-panel">
+                      <div class="title">AI 诊断助手</div>
+                      <ol>
+                        <li>点火线圈故障 (62%) · 配件 G1530-xx</li>
+                        <li>空气滤芯堵塞 (23%)</li>
+                        <li>检测器污染 (15%)</li>
+                      </ol>
+                    </div>
+
+                    <div style="display:flex; gap:6px; margin:10px 0">
+                      <el-button size="small" icon="Microphone">语音</el-button>
+                      <el-button size="small" icon="Camera">拍照</el-button>
+                    </div>
+
+                    <div style="font-size:13px; margin-bottom:4px">配件 (自动带入)</div>
+                    <div style="background:#fff; border:1px solid #ebeef5; border-radius:4px; padding:8px; font-size:12px;">
+                      ☑ 点火线圈 G1530-xx ×1 · 合同承担
+                    </div>
+
+                    <el-button type="success" size="small" style="width:100%; margin-top:14px">完成并生成报告</el-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="text-align:center; color:#606266; margin-bottom:10px">AI 一键报告</h3>
+              <div class="phone-frame">
+                <div class="phone-screen">
+                  <div class="phone-status"><span>9:41</span><span>97%</span></div>
+                  <div class="phone-nav">生成维修服务报告</div>
+                  <div class="phone-body">
+                    <div style="font-size:12px; color:#909399">已自动汇总</div>
+                    <ul style="font-size:13px; padding-left:20px; color:#67c23a">
+                      <li>诊断结论</li>
+                      <li>更换配件</li>
+                      <li>现场照片 3 张</li>
+                      <li>签到签出时间</li>
+                      <li>工时 4.5h</li>
+                    </ul>
+                    <div class="ai-panel">
+                      <div class="title">AI 生成中...</div>
+                      <div style="font-size:12px">正在起草正文、排版图片、生成 PDF...</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #ebeef5; border-radius:4px; padding:10px; font-size:12px; color:#606266;">
+                      <b>维修服务报告 #T-2604-032</b><br/>
+                      客户：广东省XX质检院<br/>
+                      仪器：Agilent HP6890<br/>
+                      故障：开机报错 Err 23 ...<br/>
+                      处理：更换点火线圈 ...<br/>
+                      测试：正常运行
+                    </div>
+                    <el-button size="small" style="width:100%; margin-top:10px">下一步：客户签字</el-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="text-align:center; color:#606266; margin-bottom:10px">采购申请（粘贴淘宝/咸鱼链接）</h3>
+              <div class="phone-frame">
+                <div class="phone-screen">
+                  <div class="phone-status"><span>9:41</span><span>97%</span></div>
+                  <div class="phone-nav">新建采购申请</div>
+                  <div class="phone-body">
+                    <div style="font-size:12px; color:#909399; margin-bottom:4px">关联任务（可选）</div>
+                    <el-select size="small" placeholder="T-2604-032 HP6890维修" style="width:100%; margin-bottom:8px"></el-select>
+                    <div style="font-size:12px; color:#909399; margin-bottom:4px">采购原因</div>
+                    <el-input type="textarea" :rows="2" value="HP6890 点火线圈老化，现场诊断需更换"></el-input>
+                    <div style="font-size:12px; color:#909399; margin:10px 0 4px">紧急度</div>
+                    <el-radio-group size="small">
+                      <el-radio label="紧急" checked/>
+                      <el-radio label="普通"/>
+                    </el-radio-group>
+
+                    <div style="font-size:13px; font-weight:600; margin:12px 0 6px">商品清单</div>
+
+                    <div style="background:#fff; border:1px solid #ebeef5; border-radius:6px; padding:10px; margin-bottom:8px">
+                      <div style="font-size:12px; color:#606266; margin-bottom:4px">粘贴链接（淘宝 / 咸鱼 / 京东）</div>
+                      <el-input size="small" value="https://item.taobao.com/item.htm?id=7234..." />
+                      <div style="background:#fff7e6; border:1px solid #ffd591; border-radius:4px; padding:8px; margin-top:8px; font-size:12px;">
+                        <div style="color:#722ed1; font-size:11px; margin-bottom:4px">🤖 AI 已解析链接</div>
+                        <div style="display:flex; gap:8px">
+                          <div style="width:50px; height:50px; background:#f5f7fa; border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:10px; color:#c0c4cc">📷</div>
+                          <div style="flex:1">
+                            <div style="font-size:12px; font-weight:500">点火线圈 适配 HP6890 气相色谱仪</div>
+                            <div style="color:#909399; font-size:11px; margin-top:2px">广州科仪配件专营店 · ★4.9</div>
+                            <div style="color:#f56c6c; font-weight:600; margin-top:2px">¥280</div>
+                          </div>
+                        </div>
+                      </div>
+                      <div style="margin-top:6px; display:flex; gap:6px; align-items:center">
+                        <span style="font-size:12px">数量</span>
+                        <el-input-number size="small" :min="1" :model-value="2" style="width:90px"></el-input-number>
+                        <el-button size="small" icon="Camera" style="margin-left:auto">拍图</el-button>
+                      </div>
+                    </div>
+
+                    <div style="background:#fff; border:1px solid #ebeef5; border-radius:6px; padding:10px; margin-bottom:8px">
+                      <div style="font-size:12px; color:#606266; margin-bottom:4px">已添加 · 咸鱼</div>
+                      <div style="display:flex; gap:8px">
+                        <div style="width:50px; height:50px; background:#f5f7fa; border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:10px; color:#c0c4cc">📷</div>
+                        <div style="flex:1">
+                          <div style="font-size:12px; font-weight:500">HP6890 空气滤芯 全新拆机</div>
+                          <div style="color:#909399; font-size:11px">@修表大叔 · ★5.0</div>
+                          <div><span style="color:#f56c6c; font-weight:600">¥10</span> <span style="color:#909399">×2</span></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <el-button size="small" style="width:100%; margin-bottom:10px">+ 继续添加商品</el-button>
+
+                    <div style="background:#f5f7fa; border-radius:4px; padding:8px; font-size:13px; display:flex; justify-content:space-between">
+                      <span>合计</span><span style="color:#f56c6c; font-weight:600">¥580</span>
+                    </div>
+
+                    <el-button type="primary" size="small" style="width:100%; margin-top:12px">提交审批</el-button>
+                    <div style="font-size:11px; color:#909399; text-align:center; margin-top:6px">提交后：后勤审核 → 老板审批 → 后勤采购</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="text-align:center; color:#606266; margin-bottom:10px">客户电子签字</h3>
+              <div class="phone-frame">
+                <div class="phone-screen">
+                  <div class="phone-status"><span>9:41</span><span>97%</span></div>
+                  <div class="phone-nav">客户确认签字</div>
+                  <div class="phone-body">
+                    <div style="font-size:13px">客户姓名</div>
+                    <el-input size="small" value="李主任" style="margin-bottom:8px"/>
+                    <div style="font-size:13px">满意度</div>
+                    <div style="color:#e6a23c; font-size:18px; margin-bottom:8px">★★★★★</div>
+                    <div class="signature-box">手写签名区</div>
+                    <el-button size="small" style="width:100%">清除</el-button>
+                    <el-button size="small" type="primary" style="width:100%; margin-top:8px">提交并关闭任务</el-button>
+                    <div style="text-align:center; font-size:12px; color:#909399; margin-top:10px">或扫码让客户自己签</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 客户小程序预览 -->
+        <div v-if="current==='miniprog'">
+          <div class="page-title">客户微信小程序预览 <span class="tag">扫码报修入口</span></div>
+          <div class="note">客户扫描仪器二维码 → 自动跳转小程序 → 一键报修。</div>
+          <div class="mobile-demo-grid">
+
+            <div>
+              <h3 style="text-align:center; color:#606266; margin-bottom:10px">扫码识别</h3>
+              <div class="phone-frame">
+                <div class="phone-screen">
+                  <div class="phone-status"><span>9:41</span><span>97%</span></div>
+                  <div class="phone-nav">XX 仪器维护服务</div>
+                  <div class="phone-body">
+                    <div style="background:#67c23a; color:#fff; padding:6px 10px; border-radius:4px; font-size:12px; text-align:center; margin-bottom:12px">
+                      ✓ 已识别仪器
+                    </div>
+                    <div style="background:#fff; border-radius:8px; padding:14px;">
+                      <div style="font-weight:600">Agilent HP6890</div>
+                      <div style="color:#606266; font-size:12px">气相色谱仪 · S/N CN12345678</div>
+                      <div style="color:#606266; font-size:12px">一楼色谱室</div>
+                      <div style="margin-top:8px"><span class="tag-chip tag-green">合同 HT2604-012 包年维保</span></div>
+                    </div>
+                    <div class="phone-action" style="margin-top:12px">
+                      <div class="ico" style="background:#fde2e2; color:#f56c6c">修</div>
+                      <div style="flex:1; font-weight:600">一键报修</div>
+                      <div style="color:#909399">›</div>
+                    </div>
+                    <div class="phone-action">
+                      <div class="ico">📋</div>
+                      <div style="flex:1; font-weight:600">维护历史</div>
+                      <div style="color:#909399">›</div>
+                    </div>
+                    <div class="phone-action">
+                      <div class="ico" style="background:#f0f9eb; color:#67c23a">📞</div>
+                      <div style="flex:1; font-weight:600">联系工程师</div>
+                      <div style="color:#909399">›</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="text-align:center; color:#606266; margin-bottom:10px">一键报修 (AI)</h3>
+              <div class="phone-frame">
+                <div class="phone-screen">
+                  <div class="phone-status"><span>9:41</span><span>97%</span></div>
+                  <div class="phone-nav">报修 · HP6890</div>
+                  <div class="phone-body">
+                    <div style="font-size:13px; color:#606266; margin-bottom:10px">描述一下故障：</div>
+                    <el-button size="small" style="width:100%; margin-bottom:6px">按住说话 🎤</el-button>
+                    <el-button size="small" style="width:100%; margin-bottom:6px">拍报错画面 📷</el-button>
+                    <el-input type="textarea" :rows="3" placeholder="或文字描述..." value="开机报错 Err 23，点火不成功"></el-input>
+                    <div class="ai-panel">
+                      <div class="title">AI 可能要问你</div>
+                      <div style="font-size:12px">最近有没有更换过气瓶？</div>
+                      <div style="margin-top:6px; display:flex; gap:6px">
+                        <el-button size="small" plain>有</el-button>
+                        <el-button size="small" plain>没有</el-button>
+                        <el-button size="small" plain>不确定</el-button>
+                      </div>
+                    </div>
+                    <div style="font-size:13px; margin-bottom:4px">期望处理时间</div>
+                    <el-radio-group size="small">
+                      <el-radio label="尽快" checked/>
+                      <el-radio label="今天"/>
+                      <el-radio label="明天"/>
+                    </el-radio-group>
+                    <el-button type="primary" size="small" style="width:100%; margin-top:14px">提交报修</el-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="text-align:center; color:#606266; margin-bottom:10px">进度跟踪</h3>
+              <div class="phone-frame">
+                <div class="phone-screen">
+                  <div class="phone-status"><span>9:41</span><span>97%</span></div>
+                  <div class="phone-nav">T-2604-032</div>
+                  <div class="phone-body">
+                    <div style="background:#67c23a; color:#fff; padding:8px 10px; border-radius:4px; font-size:13px; text-align:center; margin-bottom:12px">
+                      ✓ 报修已提交，SLA 4 小时内到场
+                    </div>
+                    <div class="timeline-item">
+                      <div class="time">13:10</div>
+                      <div class="txt">● 已受理</div>
+                    </div>
+                    <div class="timeline-item">
+                      <div class="time">13:15</div>
+                      <div class="txt">● 已派工 张工</div>
+                    </div>
+                    <div class="timeline-item">
+                      <div class="time">等待</div>
+                      <div class="txt" style="color:#c0c4cc">○ 工程师出发</div>
+                    </div>
+                    <div class="timeline-item">
+                      <div class="time">等待</div>
+                      <div class="txt" style="color:#c0c4cc">○ 到场维修</div>
+                    </div>
+                    <div class="timeline-item">
+                      <div class="time">等待</div>
+                      <div class="txt" style="color:#c0c4cc">○ 维修完成</div>
+                    </div>
+                    <div class="timeline-item">
+                      <div class="time">等待</div>
+                      <div class="txt" style="color:#c0c4cc">○ 您的签字确认</div>
+                    </div>
+                    <div style="background:#fff; border-radius:6px; padding:10px; margin-top:10px; font-size:12px;">
+                      <b>工程师</b><br/>
+                      张工 · ★4.9 · 138-xxxx-xxxx<br/>
+                      <div style="margin-top:6px"><el-button size="small">电话</el-button> <el-button size="small">微信</el-button></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="text-align:center; color:#606266; margin-bottom:10px">签字 + 查看报告</h3>
+              <div class="phone-frame">
+                <div class="phone-screen">
+                  <div class="phone-status"><span>9:41</span><span>97%</span></div>
+                  <div class="phone-nav">维修服务确认</div>
+                  <div class="phone-body">
+                    <div style="font-size:13px; color:#606266; margin-bottom:10px">本次维修已完成</div>
+                    <div style="background:#fff; border:1px solid #ebeef5; border-radius:6px; padding:10px; font-size:12px; margin-bottom:10px;">
+                      <b>📄 维修服务报告</b><br/>
+                      更换点火线圈 · 测试正常<br/>
+                      <div style="color:#1890ff; font-size:11px">预览 PDF →</div>
+                    </div>
+                    <div style="font-size:13px">满意度</div>
+                    <div style="color:#e6a23c; font-size:20px">★★★★★</div>
+                    <div style="font-size:13px; margin-top:10px">评价（选填）</div>
+                    <el-input type="textarea" :rows="2" placeholder="工程师专业、及时" />
+                    <div class="signature-box">签字区</div>
+                    <el-button type="primary" size="small" style="width:100%">确认无误并签字</el-button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 报告 -->
+        <div v-if="current==='report'">
+          <div class="page-title">报告中心</div>
+          <div class="flex-row">
+            <div class="card" style="flex:1">
+              <h3>待生成的季度报告</h3>
+              <div class="note">系统将于 2026-06-30 自动触发 Q2 季度报告草稿生成。</div>
+              <el-table :data="pendingReports" size="small">
+                <el-table-column prop="customer" label="客户" />
+                <el-table-column prop="contract" label="合同" />
+                <el-table-column prop="period" label="周期" />
+                <el-table-column label="操作">
+                  <template #default>
+                    <el-button size="small" type="primary" link>立即生成</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+            <div class="card" style="flex:1">
+              <h3>AI 报告生成预览 <span class="ai-badge">AI</span></h3>
+              <div style="background:#fafafa; border-radius:6px; padding:14px; font-size:12px; line-height:1.8; color:#303133;">
+                <b>《广东省XX质检院 2026 年第 1 季度维保服务报告》</b><br/>
+                <br/>
+                <b>一、服务概况</b><br/>
+                本季度覆盖仪器 28 台，共提供服务 18 次：<br/>
+                · 保内维修 12 次<br/>
+                · 计划巡检 4 次<br/>
+                · 预防性维护 2 次<br/>
+                <br/>
+                <b>二、SLA 达成</b><br/>
+                响应/到场/修复达成率 100% / 91.7% / 100%<br/>
+                <br/>
+                <b>三、故障分布（AI 分析）</b><br/>
+                点火系统 42% · 检测器 25% · 流动相 17% · 其他 16%<br/>
+                <br/>
+                <b>四、下季度建议</b><br/>
+                1260 液相近期故障 2 次，建议 Q2 提前 PM 加强检测器清洗...
+              </div>
+              <div style="margin-top:10px">
+                <el-button size="small">编辑</el-button>
+                <el-button size="small" type="primary">导出 PDF</el-button>
+                <el-button size="small">推送客户</el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- AI 助手抽屉 -->
+    <el-drawer v-model="aiDrawer" title="AI 经营助手" size="420px">
+      <div style="padding:10px 0; color:#606266; font-size:13px;">
+        <div class="ai-chat-demo" style="margin-bottom:10px">
+          <div class="q">Q: 上月哪份合同配件最烧钱？</div>
+          <div class="a">A: 佛山农科所 HT2604-018，配件 ¥52,300，主要是 Shimadzu GC 点火系统耗材。建议续签时单价上浮 15%。</div>
+        </div>
+        <div class="ai-chat-demo" style="margin-bottom:10px">
+          <div class="q">Q: 张工本月工时多少？利用率？</div>
+          <div class="a">A: 张工 4 月至今实际工作 142 小时，利用率 89%，任务饱和。建议近期急修转派王工。</div>
+        </div>
+        <el-input type="textarea" :rows="3" placeholder="试试问：进行中哪些任务还没签字？" />
+        <el-button type="primary" size="small" style="width:100%; margin-top:8px">发送</el-button>
+      </div>
+    </el-drawer>
+
+    <!-- 任务详情抽屉 -->
+    <el-drawer v-model="taskDrawer" :title="currentTask.no || '任务详情'" size="580px">
+      <div v-if="currentTask.no" style="padding:4px">
+        <div style="font-size:16px; font-weight:600; margin-bottom:6px">{{ currentTask.cust }}</div>
+        <div style="color:#606266; font-size:13px; margin-bottom:14px">{{ currentTask.desc }}</div>
+        <div class="card" style="background:#fafafa; margin:0 0 14px">
+          <h3 style="font-size:14px">成本明细</h3>
+          <div class="cost-row"><span>工时 张工 4.5h × ¥80</span><span>¥360</span></div>
+          <div class="cost-row"><span>工时 李工 1.0h × ¥80</span><span>¥80</span></div>
+          <div class="cost-row"><span>配件 点火线圈 ×1</span><span>¥2,800</span></div>
+          <div class="cost-row"><span>差旅 过路+停车</span><span>¥85</span></div>
+          <div class="cost-row total"><span>我方总支出</span><span style="color:#f56c6c">¥3,325</span></div>
+          <div class="cost-row"><span>可计费收入（合同内免费）</span><span>¥0</span></div>
+          <div class="cost-row"><span>毛利</span><span style="color:#f56c6c">-¥3,325</span></div>
+        </div>
+        <div class="card" style="background:#fafafa; margin:0">
+          <h3 style="font-size:14px">工时轨迹</h3>
+          <div class="timeline-item"><div class="time">13:40 出发 GPS(东莞总部)</div></div>
+          <div class="timeline-item"><div class="time">14:25 到场 GPS(省质检院)</div></div>
+          <div class="timeline-item"><div class="time">14:32 开始维修</div></div>
+          <div class="timeline-item"><div class="time">16:50 客户签字离场</div></div>
+          <div class="timeline-item"><div class="time">17:35 返回公司</div></div>
+        </div>
+      </div>
+    </el-drawer>
+
+  </div>
+</div>
+
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://unpkg.com/element-plus"></script>
+<script>
+const { createApp, ref, computed } = Vue;
+
+const app = createApp({
+  setup() {
+    const menus = [
+      { key: 'dashboard', label: '工作台' },
+      { group: true, label: '客户与资产' },
+      { key: 'amc-customer', label: '维保客户' },
+      { key: 'customer', label: '客户管理' },
+      { key: 'instrument', label: '仪器管理' },
+      { key: 'contract', label: '合同管理' },
+      { group: true, label: '业务执行' },
+      { key: 'task', label: '服务任务' },
+      { key: 'calendar', label: '服务日历' },
+      { key: 'warehouse', label: '仓库采购' },
+      { group: true, label: '报告' },
+      { key: 'report', label: '报告中心' },
+      { group: true, label: '移动端预览' },
+      { key: 'engineer', label: '工程师端预览' },
+      { key: 'miniprog', label: '客户小程序预览' },
+    ];
+    const current = ref('dashboard');
+    const currentLabel = computed(() => (menus.find(m => m.key === current.value) || {}).label);
+    const custTab = ref('instruments');
+    const contractTab = ref('cost');
+    const aiDrawer = ref(false);
+    const taskDrawer = ref(false);
+    const currentTask = ref({});
+
+    const showCustomer = () => { current.value = 'customer-detail'; };
+    const showContract = () => { current.value = 'contract-detail'; };
+    const showTask = (t) => { currentTask.value = t; taskDrawer.value = true; };
+    const showAmcCustomer = () => { current.value = 'amc-customer-detail'; };
+
+    const amcCustomers = [
+      { name: '广东省XX质检院', contract: 'HT2604-012', amount: 480000, costNow: 312450, costPct: 65, forecastProfit: 52000, forecastPct: 10.8, endDate: '2026-12-31', daysLeft: 258, instCount: 28, inspPlan: 56, inspDone: 14, pmPlan: 28, pmDone: 2, repairs: 2, health: 85, sla: '4h' },
+      { name: '广州疾控中心', contract: 'HT2604-021', amount: 220000, costNow: 78200, costPct: 36, forecastProfit: 40000, forecastPct: 18.2, endDate: '2027-01-31', daysLeft: 289, instCount: 24, inspPlan: 48, inspDone: 10, pmPlan: 24, pmDone: 1, repairs: 0, health: 92, sla: '4h' },
+      { name: '东莞市计量所', contract: 'HT2604-007', amount: 260000, costNow: 186000, costPct: 72, forecastProfit: 9100, forecastPct: 3.5, endDate: '2026-12-31', daysLeft: 258, instCount: 22, inspPlan: 44, inspDone: 22, pmPlan: 22, pmDone: 4, repairs: 5, health: 72, sla: '8h' },
+      { name: '佛山农科所', contract: 'HT2604-018', amount: 165000, costNow: 142800, costPct: 87, forecastProfit: -14200, forecastPct: -8.6, endDate: '2026-07-31', daysLeft: 105, instCount: 12, inspPlan: 24, inspDone: 8, pmPlan: 12, pmDone: 2, repairs: 7, health: 58, sla: '4h' },
+      { name: '深圳市第一医院', contract: 'HT2604-025', amount: 380000, costNow: 128500, costPct: 34, forecastProfit: 68000, forecastPct: 17.9, endDate: '2026-12-31', daysLeft: 258, instCount: 32, inspPlan: 64, inspDone: 18, pmPlan: 32, pmDone: 3, repairs: 1, health: 90, sla: '2h' },
+      { name: '中山大学分析测试中心', contract: 'HT2603-031', amount: 198000, costNow: 178200, costPct: 90, forecastProfit: 8600, forecastPct: 4.3, endDate: '2026-05-31', daysLeft: 44, instCount: 18, inspPlan: 36, inspDone: 32, pmPlan: 18, pmDone: 15, repairs: 3, health: 80, sla: '4h' },
+    ];
+
+    const amcCostStructure = [
+      { type: '配件（我方承担）', amount: 198200, pct: 63.4, color: '#1890ff' },
+      { type: '工时成本', amount: 92000, pct: 29.4, color: '#67c23a' },
+      { type: '差旅', amount: 22250, pct: 7.1, color: '#e6a23c' },
+      { type: '外协费用', amount: 0, pct: 0, color: '#909399' },
+      { type: '耗材（赠送/超额）', amount: 0, pct: 0, color: '#c0c4cc' },
+    ];
+
+    const amcCostByInstrument = [
+      { name: 'Agilent HP6890', sn: 'CN12345678', site: '一楼色谱室', repairs: 2, parts: 5600, labor: 720, total: 6320, pct: 2.0 },
+      { name: 'Agilent 1260', sn: 'DE98765432', site: '二楼液相室', repairs: 1, parts: 2800, labor: 320, total: 3120, pct: 1.0 },
+      { name: 'Waters Xevo TQ-S', sn: 'WT2018-03', site: '二楼液相室', repairs: 1, parts: 8900, labor: 480, total: 9380, pct: 3.0 },
+      { name: 'Thermo iCAP 7400', sn: 'TH201712', site: '光谱分析室', repairs: 0, parts: 0, labor: 240, total: 240, pct: 0.1 },
+      { name: 'Mettler XS205', sn: 'B123456', site: '天平室', repairs: 0, parts: 0, labor: 120, total: 120, pct: 0.0 },
+      { name: 'PerkinElmer Lambda 750', sn: 'PE201902', site: '光谱分析室', repairs: 0, parts: 0, labor: 240, total: 240, pct: 0.1 },
+      { name: 'Bruker TENSOR II', sn: 'BR2019-11', site: '光谱分析室', repairs: 0, parts: 0, labor: 0, total: 0, pct: 0.0 },
+    ];
+
+    const amcMonthlyTrend = [
+      { month: '1月', cost: 28400 },
+      { month: '2月', cost: 41200 },
+      { month: '3月', cost: 89300 },
+      { month: '4月', cost: 153550 },
+      { month: '5月', cost: 0, predict: true },
+      { month: '6月', cost: 0, predict: true },
+    ];
+
+    const amcEngineerHours = [
+      { name: '张工', hours: 68.5, rate: 80, cost: 5480, tasks: 12, outsourced: false },
+      { name: '李工', hours: 42.0, rate: 80, cost: 3360, tasks: 8, outsourced: false },
+      { name: '王工', hours: 18.0, rate: 150, cost: 2700, tasks: 3, outsourced: true },
+    ];
+
+    const amcInstruments = [
+      { brand: 'Agilent', model: 'HP6890', category: '气相色谱仪', sn: 'CN12345678', site: '一楼色谱室', amcStatus: '在保', inspPlan: 4, inspDone: 1, nextInsp: '04-25', nextInspDays: 8, pmPlan: 1, pmDone: 0, nextPM: '09-01', recentRepairs: 2, health: 75 },
+      { brand: 'Agilent', model: '1260', category: '液相色谱仪', sn: 'DE98765432', site: '二楼液相室', amcStatus: '在保', inspPlan: 4, inspDone: 1, nextInsp: '05-15', nextInspDays: 28, pmPlan: 1, pmDone: 0, nextPM: '05-10', recentRepairs: 1, health: 68 },
+      { brand: 'Mettler', model: 'XS205', category: '电子天平', sn: 'B123456', site: '天平室', amcStatus: '在保', inspPlan: 2, inspDone: 1, nextInsp: '06-01', nextInspDays: 45, pmPlan: 1, pmDone: 1, nextPM: '—', recentRepairs: 0, health: 95 },
+      { brand: 'PerkinElmer', model: 'Lambda 750', category: '紫外可见光谱仪', sn: 'PE201902', site: '光谱分析室', amcStatus: '在保', inspPlan: 4, inspDone: 1, nextInsp: '05-20', nextInspDays: 33, pmPlan: 1, pmDone: 0, nextPM: '08-15', recentRepairs: 0, health: 88 },
+      { brand: 'Thermo', model: 'iCAP 7400', category: 'ICP-OES', sn: 'TH201712', site: '光谱分析室', amcStatus: '在保', inspPlan: 4, inspDone: 1, nextInsp: '05-05', nextInspDays: 18, pmPlan: 1, pmDone: 1, nextPM: '—', recentRepairs: 0, health: 82 },
+      { brand: 'Waters', model: 'Xevo TQ-S', category: '三重四极杆质谱', sn: 'WT2018-03', site: '二楼液相室', amcStatus: '即将过保', inspPlan: 4, inspDone: 1, nextInsp: '05-30', nextInspDays: 43, pmPlan: 1, pmDone: 0, nextPM: '10-10', recentRepairs: 1, health: 70 },
+      { brand: 'Bruker', model: 'TENSOR II', category: '傅里叶红外', sn: 'BR2019-11', site: '光谱分析室', amcStatus: '在保', inspPlan: 2, inspDone: 0, nextInsp: '04-22', nextInspDays: 5, pmPlan: 1, pmDone: 0, nextPM: '07-01', recentRepairs: 0, health: 90 },
+    ];
+
+    const whTab = ref('purchase');
+
+    const purchaseRequests = [
+      {
+        no: 'PR-2604-012', applicant: '张工', taskRef: 'T-2604-032', reason: 'HP6890 点火线圈老化故障，需紧急替换',
+        priority: '紧急', platforms: ['淘宝', '咸鱼'], total: 580, status: '待审批', reqDate: '04-17 10:30',
+        items: [
+          { name: '点火线圈 G1530-xx', qty: 2, unit: '个', platform: '淘宝', price: 280, url: 'https://item.taobao.com/item.htm?id=xxx', title: '全新适配 Agilent HP6890 气相色谱仪点火线圈 原厂兼容款', shop: '广州科仪配件专营店', shopRating: '4.9' },
+          { name: '空气滤芯 HP6890', qty: 2, unit: '个', platform: '咸鱼', price: 10, url: 'https://2.taobao.com/item.htm?id=yyy', title: '库存 HP6890 空气滤芯 全新拆机件 出原价 10 元', shop: '@修表大叔', shopRating: '5.0' },
+        ],
+        approvalFlow: [
+          { role: '申请', name: '张工', action: '已提交', at: '04-17 10:30' },
+          { role: '后勤', name: '李后勤', action: '已审核', at: '04-17 10:45' },
+          { role: '老板', name: '陈总', action: '待审批', at: null },
+        ],
+      },
+      {
+        no: 'PR-2604-011', applicant: '李工', taskRef: 'T-2604-028', reason: '液相泵密封件日常备件，避免现场缺货',
+        priority: '普通', platforms: ['淘宝'], total: 1280, status: '待审批', reqDate: '04-16 16:20',
+        items: [
+          { name: '1260 泵密封件套装', qty: 4, unit: '套', platform: '淘宝', price: 320, url: 'https://item.taobao.com/item.htm?id=zzz', title: 'Agilent 1260 液相色谱仪 泵密封件 全套 原装进口', shop: '深圳色谱耗材旗舰店', shopRating: '4.8' },
+        ],
+        approvalFlow: [
+          { role: '申请', name: '李工', action: '已提交', at: '04-16 16:20' },
+          { role: '后勤', name: '李后勤', action: '已审核', at: '04-16 17:00' },
+          { role: '老板', name: '陈总', action: '待审批', at: null },
+        ],
+      },
+      {
+        no: 'PR-2604-010', applicant: '张工', taskRef: null, reason: '工具补充：数字万用表（上次那只坏了）',
+        priority: '普通', platforms: ['京东'], total: 380, status: '已批准', reqDate: '04-15 09:10',
+        items: [
+          { name: '福禄克数字万用表', qty: 1, unit: '台', platform: '京东', price: 380, url: 'https://item.jd.com/xxx.html', title: '福禄克 F15B+ 数字万用表 自动量程', shop: '京东自营', shopRating: '4.9' },
+        ],
+        approvalFlow: [
+          { role: '申请', name: '张工', action: '已提交', at: '04-15 09:10' },
+          { role: '后勤', name: '李后勤', action: '已审核', at: '04-15 09:40' },
+          { role: '老板', name: '陈总', action: '已批准', at: '04-15 11:00' },
+        ],
+      },
+      {
+        no: 'PR-2604-009', applicant: '王工', taskRef: 'T-2604-025', reason: '进口检测器清洗液（客户合同内承担）',
+        priority: '紧急', platforms: ['淘宝'], total: 860, status: '采购中', reqDate: '04-14 14:00',
+        items: [
+          { name: '检测器清洗液 Agilent', qty: 2, unit: '瓶', platform: '淘宝', price: 430, url: '...', title: 'Agilent 检测器清洗液 500ml 原厂', shop: '实验室耗材店', shopRating: '4.9' },
+        ],
+        approvalFlow: [
+          { role: '申请', name: '王工', action: '已提交', at: '04-14 14:00' },
+          { role: '后勤', name: '李后勤', action: '已审核', at: '04-14 14:30' },
+          { role: '老板', name: '陈总', action: '已批准', at: '04-14 15:10' },
+          { role: '后勤', name: '李后勤', action: '采购中', at: '04-14 16:00' },
+        ],
+      },
+      {
+        no: 'PR-2604-007', applicant: '李工', taskRef: null, reason: '常用螺丝批套装（丢失）',
+        priority: '普通', platforms: ['咸鱼'], total: 45, status: '已入库', reqDate: '04-10 11:20',
+        items: [
+          { name: '精密螺丝批套装', qty: 1, unit: '套', platform: '咸鱼', price: 45, url: '...', title: '二手 精密螺丝批 32合1 九成新', shop: '@工具达人', shopRating: '4.9' },
+        ],
+        approvalFlow: [
+          { role: '申请', name: '李工', action: '已提交', at: '04-10 11:20' },
+          { role: '后勤', name: '李后勤', action: '已审核', at: '04-10 12:00' },
+          { role: '老板', name: '陈总', action: '已批准', at: '04-10 13:30' },
+          { role: '后勤', name: '李后勤', action: '已采购', at: '04-11 09:00' },
+          { role: '后勤', name: '李后勤', action: '已入库', at: '04-14 10:30' },
+        ],
+      },
+    ];
+
+    const partsInventory = [
+      { sku: 'P-IGN-6890', name: '点火线圈 G1530-xx', brand: 'Agilent', category: '色谱-气相', qty: 3, safety: 5, avgCost: 265 },
+      { sku: 'P-SEA-1260', name: '液相泵密封件套装', brand: 'Agilent', category: '色谱-液相', qty: 2, safety: 4, avgCost: 310 },
+      { sku: 'P-FIL-UNIV', name: '0.22μm 过滤膜', brand: '通用', category: '前处理', qty: 88, safety: 30, avgCost: 1.2 },
+      { sku: 'P-LMP-UV', name: '紫外光源灯', brand: 'PerkinElmer', category: '光谱', qty: 1, safety: 2, avgCost: 1800 },
+      { sku: 'P-COL-HP5MS', name: 'HP-5MS 色谱柱 30m', brand: 'Agilent', category: '色谱-气相', qty: 4, safety: 4, avgCost: 1750 },
+      { sku: 'P-VAL-INJ', name: '进样阀密封件', brand: 'Waters', category: '色谱-液相', qty: 6, safety: 4, avgCost: 220 },
+    ];
+
+    const consumableInventory = [
+      { sku: 'C-HE-40L', name: '高纯氦气', spec: '40L 99.999%', qty: 8, unit: '瓶', unitPrice: 680 },
+      { sku: 'C-SYR-10', name: '进样针', spec: '10μL 标准', qty: 12, unit: '支', unitPrice: 260 },
+      { sku: 'C-VIAL-2', name: '2mL 进样瓶', spec: '透明 棕色', qty: 580, unit: '个', unitPrice: 0.8 },
+      { sku: 'C-ALC', name: '分析纯乙醇', spec: '500mL', qty: 20, unit: '瓶', unitPrice: 45 },
+    ];
+
+    const inventoryFlow = [
+      { date: '04-17 10:30', type: '出库', name: '点火线圈 G1530-xx', qty: 1, amount: 265, ref: 'T-2604-032', owner: '合同承担', operator: '张工' },
+      { date: '04-16 09:15', type: '入库', name: 'HP-5MS 色谱柱 ×2', qty: 2, amount: 3500, ref: 'PR-2604-008', owner: '采购入库', operator: '李后勤' },
+      { date: '04-15 14:20', type: '出库', name: '0.22μm 过滤膜 ×20', qty: 20, amount: 24, ref: 'T-2604-029', owner: '耗材赠送', operator: '张工' },
+      { date: '04-14 10:30', type: '入库', name: '精密螺丝批套装', qty: 1, amount: 45, ref: 'PR-2604-007', owner: '工具', operator: '李后勤' },
+      { date: '04-12 16:00', type: '调整', name: 'Agilent 1260 泵密封件', qty: -1, amount: 310, ref: '盘亏调整', owner: '—', operator: '李后勤' },
+    ];
+
+    const brandStats = [
+      { brand: 'Agilent', count: 142, failRate: 6.8 },
+      { brand: 'Shimadzu', count: 96, failRate: 9.2 },
+      { brand: 'Thermo Fisher', count: 68, failRate: 4.5 },
+      { brand: 'Mettler Toledo', count: 58, failRate: 2.1 },
+      { brand: 'Waters', count: 42, failRate: 5.6 },
+      { brand: 'PerkinElmer', count: 38, failRate: 5.0 },
+      { brand: 'Bruker', count: 28, failRate: 3.8 },
+      { brand: '其他', count: 40, failRate: 4.2 },
+    ];
+
+    const allInstruments = [
+      { brand: 'Agilent', model: 'HP6890', category: '气相色谱仪', sn: 'CN12345678', customer: '广东省XX质检院', site: '一楼色谱室', contract: 'HT2604-012', health: 75, totalRepairs: 5, lastService: '2026-04-10', qrPrinted: true },
+      { brand: 'Agilent', model: 'HP6890', category: '气相色谱仪', sn: 'CN23456789', customer: '佛山农科所', site: '中心实验室', contract: 'HT2604-018', health: 62, totalRepairs: 8, lastService: '2026-04-12', qrPrinted: true },
+      { brand: 'Agilent', model: '1260', category: '液相色谱仪', sn: 'DE98765432', customer: '广东省XX质检院', site: '二楼液相室', contract: 'HT2604-012', health: 68, totalRepairs: 3, lastService: '2026-04-15', qrPrinted: true },
+      { brand: 'Agilent', model: '1260', category: '液相色谱仪', sn: 'DE11223344', customer: '广州疾控中心', site: '理化所', contract: 'HT2604-021', health: 92, totalRepairs: 0, lastService: '2026-03-20', qrPrinted: true },
+      { brand: 'Shimadzu', model: 'GC-2010', category: '气相色谱仪', sn: 'SH2019-008', customer: '广东省XX质检院', site: '一楼色谱室', contract: null, health: 55, totalRepairs: 6, lastService: '2025-11-02', qrPrinted: false },
+      { brand: 'Shimadzu', model: 'GC-2010', category: '气相色谱仪', sn: 'SH2019-012', customer: '东莞市计量所', site: '化学分析室', contract: 'HT2604-007', health: 70, totalRepairs: 4, lastService: '2026-04-08', qrPrinted: true },
+      { brand: 'Mettler', model: 'XS205', category: '电子天平', sn: 'B123456', customer: '广东省XX质检院', site: '天平室', contract: 'HT2604-012', health: 95, totalRepairs: 0, lastService: '2026-04-05', qrPrinted: true },
+      { brand: 'Mettler', model: 'XS205', category: '电子天平', sn: 'B789012', customer: '广州疾控中心', site: '微生物室', contract: 'HT2604-021', health: 90, totalRepairs: 0, lastService: '2026-03-15', qrPrinted: true },
+      { brand: 'Thermo', model: 'iCAP 7400', category: 'ICP-OES', sn: 'TH201712', customer: '广东省XX质检院', site: '光谱分析室', contract: 'HT2604-012', health: 82, totalRepairs: 1, lastService: '2026-03-28', qrPrinted: true },
+      { brand: 'Waters', model: 'Xevo TQ-S', category: '三重四极杆质谱', sn: 'WT2018-03', customer: '广东省XX质检院', site: '二楼液相室', contract: 'HT2604-012', health: 70, totalRepairs: 2, lastService: '2026-02-14', qrPrinted: true },
+      { brand: 'PerkinElmer', model: 'Lambda 750', category: '紫外可见光谱仪', sn: 'PE201902', customer: '广东省XX质检院', site: '光谱分析室', contract: 'HT2604-012', health: 88, totalRepairs: 0, lastService: '2026-03-05', qrPrinted: false },
+      { brand: 'Bruker', model: 'TENSOR II', category: '傅里叶红外', sn: 'BR2019-11', customer: '广东省XX质检院', site: '光谱分析室', contract: 'HT2604-012', health: 90, totalRepairs: 0, lastService: '2025-12-20', qrPrinted: true },
+    ];
+
+    const modelMaster = [
+      { brand: 'Agilent', model: 'HP6890', category: '气相色谱仪', count: 28, inspItems: 12, pmItems: 8, cases: 34, manual: true },
+      { brand: 'Agilent', model: '1260', category: '液相色谱仪', count: 22, inspItems: 14, pmItems: 10, cases: 28, manual: true },
+      { brand: 'Shimadzu', model: 'GC-2010', category: '气相色谱仪', count: 14, inspItems: 12, pmItems: 8, cases: 18, manual: false },
+      { brand: 'Mettler', model: 'XS205', category: '电子天平', count: 18, inspItems: 6, pmItems: 4, cases: 5, manual: true },
+      { brand: 'Thermo', model: 'iCAP 7400', category: 'ICP-OES', count: 8, inspItems: 15, pmItems: 12, cases: 9, manual: true },
+      { brand: 'Waters', model: 'Xevo TQ-S', category: '三重四极杆质谱', count: 6, inspItems: 16, pmItems: 14, cases: 4, manual: false },
+    ];
+
+    const amcReports = [
+      { period: '2026 Q1', type: '季度维保报告', summary: '18 次服务，SLA 达成 96.4%，故障集中在点火系统', status: '已发送' },
+      { period: '2025 年度', type: '年度服务报告', summary: '全年 72 次服务，累计成本 ¥412,000，续签已完成', status: '已发送' },
+      { period: '2026 Q2', type: '季度维保报告', summary: 'AI 将于 06-30 自动生成草稿', status: '待生成' },
+    ];
+
+    // ------ Mock data ------
+    const healthData = [
+      { name: '省质检院 AMC', status: '正常', cost: '¥312,450', amount: '¥480,000', forecast: '10.8% 🟢' },
+      { name: '疾控中心 AMC', status: '正常', cost: '¥98,200', amount: '¥220,000', forecast: '18.2% 🟢' },
+      { name: '东莞市计量所 AMC', status: '预警', cost: '¥186,000', amount: '¥260,000', forecast: '3.5% 🟡' },
+      { name: '佛山农科所 AMC', status: '亏损', cost: '¥142,800', amount: '¥165,000', forecast: '-8.6% 🔴' },
+    ];
+
+    const customers = [
+      { name: '广东省XX质检院', region: '广州', instCount: 63, inWarranty: 58, overdue: 5, activeContracts: 3, monthTasks: 19, receivable: '¥12.6万' },
+      { name: '广州疾控中心', region: '广州', instCount: 41, inWarranty: 41, overdue: 0, activeContracts: 2, monthTasks: 8, receivable: '¥3.2万' },
+      { name: '东莞市计量所', region: '东莞', instCount: 28, inWarranty: 22, overdue: 6, activeContracts: 1, monthTasks: 5, receivable: '¥0' },
+      { name: '佛山农科所', region: '佛山', instCount: 18, inWarranty: 10, overdue: 8, activeContracts: 1, monthTasks: 2, receivable: '¥8.5万' },
+      { name: '深圳市第一医院', region: '深圳', instCount: 35, inWarranty: 35, overdue: 0, activeContracts: 1, monthTasks: 11, receivable: '¥5.1万' },
+    ];
+
+    const sites = [
+      { name: '一楼色谱室', addr: '科学大道 1 号主楼一楼', contact: '李主任 13800000001', inst: 18 },
+      { name: '二楼液相室', addr: '科学大道 1 号主楼二楼', contact: '王工 13800000002', inst: 14 },
+      { name: '天平室', addr: '科学大道 1 号主楼三楼', contact: '赵老师 13800000003', inst: 12 },
+      { name: '光谱分析室', addr: '科学大道 1 号附楼', contact: '孙博士 13800000004', inst: 10 },
+      { name: '样品前处理室', addr: '科学大道 1 号附楼', contact: '周技师 13800000005', inst: 9 },
+    ];
+
+    const instruments = [
+      { brand: 'Agilent', model: 'HP6890', category: '气相色谱仪', sn: 'CN12345678', site: '一楼色谱室', contract: 'HT2604-012', health: 92, nextService: '4/25 巡检' },
+      { brand: 'Agilent', model: '1260', category: '液相色谱仪', sn: 'DE98765432', site: '二楼液相室', contract: 'HT2604-012', health: 68, nextService: '5/10 PM' },
+      { brand: 'Mettler', model: 'XS205', category: '电子天平', sn: 'B123456', site: '天平室', contract: 'HT2604-018', health: 95, nextService: '6/01 巡检' },
+      { brand: 'Shimadzu', model: 'GC-2010', category: '气相色谱仪', sn: 'SH2019-008', site: '一楼色谱室', contract: null, health: 55, nextService: '—' },
+      { brand: 'PerkinElmer', model: 'Lambda 750', category: '紫外可见光谱仪', sn: 'PE201902', site: '光谱分析室', contract: 'HT2604-012', health: 88, nextService: '5/20 巡检' },
+      { brand: 'Thermo', model: 'iCAP 7400', category: 'ICP-OES', sn: 'TH201712', site: '光谱分析室', contract: 'HT2604-012', health: 74, nextService: '5/05 巡检' },
+    ];
+
+    const customerContracts = [
+      { no: 'HT2604-012', type: '包年维保', period: '2026-01-01 ~ 2026-12-31', amount: '¥480,000', status: '履约中' },
+      { no: 'HT2603-007', type: '搬迁', period: '2026-03-10 ~ 2026-03-30', amount: '¥38,500', status: '已完成' },
+      { no: 'HT2601-004', type: '维修', period: '2026-01-15 ~ 2026-01-20', amount: '¥12,600', status: '已完成' },
+    ];
+
+    const contracts = [
+      { no: 'HT2604-012', customer: '广东省XX质检院', type: '包年维保', period: '2026-01-01 ~ 2026-12-31', amount: '¥480,000', costPct: 65 },
+      { no: 'HT2604-018', customer: '佛山农科所', type: '包年维保', period: '2026-01-01 ~ 2026-12-31', amount: '¥165,000', costPct: 87 },
+      { no: 'HT2604-007', customer: '东莞市计量所', type: '包年维保', period: '2026-01-01 ~ 2026-12-31', amount: '¥260,000', costPct: 72 },
+      { no: 'HT2604-021', customer: '广州疾控中心', type: '包年维保', period: '2026-02-01 ~ 2027-01-31', amount: '¥220,000', costPct: 45 },
+      { no: 'HT2604-025', customer: '深圳市第一医院', type: '维修', period: '2026-04-08 ~ 2026-04-10', amount: '¥8,600', costPct: 30 },
+      { no: 'HT2604-028', customer: '中山大学实验室', type: '搬迁', period: '2026-04-15 ~ 2026-04-28', amount: '¥68,000', costPct: 15 },
+    ];
+
+    const slaData = [
+      { pri: '一般', resp: '4 小时', arrive: '24 小时', fix: '72 小时' },
+      { pri: '紧急', resp: '2 小时', arrive: '8 小时', fix: '24 小时' },
+      { pri: '重大', resp: '1 小时', arrive: '4 小时', fix: '12 小时' },
+    ];
+
+    const consumables = [
+      { name: '色谱柱', spec: 'HP-5MS 30m', unit: '根', price: 1800, quota: 6 },
+      { name: '载气瓶', spec: '高纯氦 40L', unit: '瓶', price: 680, quota: 24 },
+      { name: '进样针', spec: '10μL 标准', unit: '支', price: 260, quota: 12 },
+    ];
+
+    const contractTasks = [
+      { no: 'T-2604-018', type: '维修', inst: 'HP6890', status: '已完成', cost: '¥3,200' },
+      { no: 'T-2604-021', type: '巡检', inst: '1260', status: '已完成', cost: '¥600' },
+      { no: 'T-2603-089', type: 'PM', inst: 'XS205', status: '已完成', cost: '¥300' },
+      { no: 'T-2604-032', type: '维修', inst: 'HP6890', status: '进行中', cost: '¥3,325' },
+    ];
+
+    const reports = [
+      { period: '2026 Q1', type: '季度维保报告', status: '已发送', generated: '2026-04-02 03:00' },
+      { period: '2026 年度', type: '年度服务报告', status: '待生成', generated: '—' },
+      { period: 'T-2604-018', type: '维修服务报告', status: '已签字', generated: '2026-03-18 17:20' },
+    ];
+
+    const kanban = [
+      { key: 'new', label: '待派工', tasks: [
+        { no: 'T-2604-032', type: '维修', cust: '省质检院 · HP6890', desc: 'Err 23 点火不成功', eng: '未派', sla: '⚠ 1h20m', cls: 'repair', slaCls: 'sla-warn' },
+        { no: 'T-2604-033', type: '搬迁', cust: '市计量所 · 光谱', desc: '搬迁项目 - 勘察阶段', eng: '未派', sla: '今日', cls: 'relocation', slaCls: '' },
+      ]},
+      { key: 'dispatched', label: '已派工', tasks: [
+        { no: 'T-2604-029', type: '巡检', cust: '疾控 · 4 台', desc: '季度巡检 + 天平校准', eng: '张工', sla: '今日', cls: 'inspection', slaCls: 'sla-ok' },
+        { no: 'T-2604-030', type: 'PM', cust: '医科院 · 1260', desc: '年度 PM - 检测器清洗', eng: '李工', sla: '明日', cls: 'pm', slaCls: '' },
+      ]},
+      { key: 'onsite', label: '进行中', tasks: [
+        { no: 'T-2604-025', type: 'PM', cust: '农科所 · GC', desc: '年度 PM 执行中', eng: '张工 🚗', sla: '—', cls: 'pm', slaCls: '' },
+        { no: 'T-2604-027', type: '维修', cust: '中大实验室', desc: '液相泵压不稳', eng: '王工', sla: '今日', cls: 'repair', slaCls: '' },
+      ]},
+      { key: 'verify', label: '待验收', tasks: [
+        { no: 'T-2604-020', type: '维修', cust: '市一院 · 离心机', desc: '电机故障已修', eng: '李工', sla: '—', cls: 'repair', slaCls: '' },
+      ]},
+      { key: 'closed', label: '已关闭', tasks: [
+        { no: 'T-2604-018', type: '维修', cust: '省质检院 · HP6890', desc: '更换点火线圈', eng: '张工', sla: '—', cls: 'repair', slaCls: '' },
+      ]},
+    ];
+
+    const calendar = [
+      { date: '1', events: [] }, { date: '2', events: [] }, { date: '3', events: [] }, { date: '4', events: [] }, { date: '5', events: [] }, { date: '6', events: [] }, { date: '7', events: [] },
+      { date: '8', events: [{ text: '质检院 巡检×2', cls: '', eng: '张工' }] },
+      { date: '9', events: [] },
+      { date: '10', events: [{ text: '疾控 PM×1', cls: 'pm', eng: '李工' }] },
+      { date: '11', events: [] }, { date: '12', events: [] },
+      { date: '13', events: [{ text: '质检院 巡检×3', cls: '', eng: '张工' }] },
+      { date: '14', events: [{ text: '农科所 PM×2', cls: 'pm', eng: '李工' }] },
+      { date: '15', events: [{ text: '疾控 巡检×4', cls: '', eng: '张工' }] },
+      { date: '16', events: [] },
+      { date: '17', events: [{ text: '市一院 维修 ⚠', cls: 'rep', eng: '王工(外协)' }] },
+      { date: '18', events: [] }, { date: '19', events: [] },
+      { date: '20', events: [{ text: '光谱室 PM', cls: 'pm', eng: '张工' }] },
+      { date: '21', events: [] },
+      { date: '22', events: [{ text: '外市巡检', cls: '', eng: '李工+王工' }] },
+      { date: '23', events: [] }, { date: '24', events: [] },
+      { date: '25', events: [{ text: 'HP6890 巡检', cls: '', eng: '张工' }] },
+      { date: '26', events: [] }, { date: '27', events: [] },
+      { date: '28', events: [{ text: '搬迁验收', cls: 'rep', eng: '李工+赵工' }] },
+      { date: '29', events: [] }, { date: '30', events: [] },
+    ];
+
+    const pendingReports = [
+      { customer: '广东省XX质检院', contract: 'HT2604-012', period: '2026 Q2 (06-30)' },
+      { customer: '广州疾控中心', contract: 'HT2604-021', period: '2026 Q2 (06-30)' },
+      { customer: '东莞市计量所', contract: 'HT2604-007', period: '2026 Q2 (06-30)' },
+    ];
+
+    return {
+      menus, current, currentLabel,
+      custTab, contractTab, aiDrawer, taskDrawer, currentTask,
+      showCustomer, showContract, showTask, showAmcCustomer,
+      healthData, customers, sites, instruments, customerContracts,
+      contracts, slaData, consumables, contractTasks, reports,
+      kanban, calendar, pendingReports,
+      amcCustomers, amcInstruments, amcReports,
+      amcCostStructure, amcCostByInstrument, amcMonthlyTrend, amcEngineerHours,
+      whTab, purchaseRequests, partsInventory, consumableInventory, inventoryFlow,
+      brandStats, allInstruments, modelMaster,
+    };
+  },
+});
+
+app.use(ElementPlus);
+app.mount('#app');
+</script>
+</body>
+</html>

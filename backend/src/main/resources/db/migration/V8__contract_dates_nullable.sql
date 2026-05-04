@@ -1,0 +1,3 @@
+-- 非 AMC 合同（REPAIR / RELOCATION）不强制起止日期
+ALTER TABLE contract MODIFY COLUMN start_date DATE NULL;
+ALTER TABLE contract MODIFY COLUMN end_date   DATE NULL;

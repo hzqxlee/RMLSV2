@@ -1,0 +1,44 @@
+# secrets
+.env
+*.env.local
+*.key
+
+# claude code
+.claude/
+
+# backend
+backend/target/
+backend/.idea/
+backend/*.iml
+
+# frontend
+node_modules/
+admin-web/dist/
+
+# python
+ai-service/.venv/
+ai-service/__pycache__/
+ai-service/**/__pycache__/
+ai-service/.pytest_cache/
+*.pyc
+
+# os
+.DS_Store
+Thumbs.db
+nul
+
+# IDE
+.vscode/
+.idea/
+
+# deploy
+deploy/backups/
+*.mv.db
+*.trace.db
+
+# uploads
+backend/uploads/
+
+# mobile build
+mobile/unpackage/
+mobile/node_modules/

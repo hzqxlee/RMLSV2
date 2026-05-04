@@ -1,0 +1,54 @@
+spring:
+  profiles:
+    active: dev
+  application:
+    name: rms-backend
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+upload:
+  base-dir: ${UPLOAD_BASE_DIR:./uploads}
+
+app:
+  auth:
+    enabled: ${AUTH_ENABLED:true}
+    # Default below is for local dev ONLY — MUST override with JWT_SECRET env var in prod.
+    # 生产环境绕过必须注入 JWT_SECRET，否则任何人拿到这个默认 secret 都能伪造 token。
+    jwt-secret: ${JWT_SECRET:DEV_ONLY_JWT_SECRET_SET_JWT_SECRET_ENV_VAR_IN_PROD_at_least_64_bytes_X}
+    jwt-ttl-hours: ${JWT_TTL_HOURS:24}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+ai:
+  gateway:
+    base-url: ${AI_GATEWAY_URL:http://localhost:8000}
+
+tianyancha:
+  base-url: ${TIANYANCHA_BASE_URL:https://open.api.tianyancha.com}
+  # TIANYANCHA_TOKEN 必须由环境提供；未提供则企业查询接口自动降级
+  token: ${TIANYANCHA_TOKEN:}
+
+# 快递100 实时查询：私有部署时 KUAIDI100_ENABLED=false 关闭，自动回退成只显示单号。
+kuaidi100:
+  enabled: ${KUAIDI100_ENABLED:true}
+  base-url: ${KUAIDI100_BASE_URL:https://poll.kuaidi100.com/poll/query.do}
+  # KUAIDI100_KEY / KUAIDI100_CUSTOMER 必须由环境提供
+  key: ${KUAIDI100_KEY:}
+  customer: ${KUAIDI100_CUSTOMER:}
+
+logging:
+  level:
+    com.rms: INFO
