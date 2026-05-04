@@ -27,6 +27,8 @@ const routes = [
   { path: '/customers', redirect: '/dashboard' },
   { path: '/amc-customers', redirect: '/dashboard' },
   { path: '/amc-customers/:id', redirect: to => `/customers/${to.params.id}` },
+  // 404
+  { path: '/:pathMatch(.*)*', component: () => import('../views/NotFound.vue') },
 ]
 
 const router = createRouter({ history: createWebHashHistory(), routes })
