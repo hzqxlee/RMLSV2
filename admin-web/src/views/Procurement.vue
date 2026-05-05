@@ -23,7 +23,7 @@
       <el-table :data="list" size="small" @row-click="open">
         <el-table-column type="expand">
           <template #default="{row}">
-            <div style="padding: 10px 30px; background:#fafbfc">
+            <div style="padding: 10px 30px; background:var(--rms-c-bg)">
               <div style="font-weight:600; margin-bottom:8px">商品明细</div>
               <el-table :data="detailMap[row.id]?.items || []" size="small" style="margin-bottom:12px">
                 <el-table-column prop="sortNo" label="#" width="50" align="center" />
@@ -51,8 +51,8 @@
               <div style="display:flex; gap:16px; flex-wrap:wrap">
                 <div v-for="(a, i) in detailMap[row.id]?.approvals || []" :key="i" class="flow-node">
                   <el-tag size="small" :type="a.action === 'APPROVE' ? 'success' : (a.action === 'REJECT' ? 'danger' : '')">{{ roleLabel(a.actorRole) }} · {{ actionLabel(a.action) }}</el-tag>
-                  <div style="font-size:11px; color:#909399; margin-top:2px">{{ a.actorName }}</div>
-                  <div style="font-size:11px; color:#c0c4cc">{{ fmt(a.actedAt) }}</div>
+                  <div style="font-size:11px; color:var(--rms-c-text-weak); margin-top:2px">{{ a.actorName }}</div>
+                  <div style="font-size:11px; color:var(--rms-c-text-placeholder)">{{ fmt(a.actedAt) }}</div>
                 </div>
               </div>
               <!-- 物流信息（全员可见） -->
@@ -65,13 +65,13 @@
                     <el-icon><Refresh /></el-icon>{{ progressMap[row.id] ? '刷新进度' : '查询进度' }}
                   </el-button>
                   <el-link type="info" :href="trackingUrl(row)" target="_blank" style="margin-left:8px; font-size:12px">快递 100 网页 ↗</el-link>
-                  <span style="margin-left:auto; font-size:11px; color:#909399">{{ fmt(row.shippedAt) }}</span>
+                  <span style="margin-left:auto; font-size:11px; color:var(--rms-c-text-weak)">{{ fmt(row.shippedAt) }}</span>
                 </div>
-                <div v-else style="font-size:12px; color:#909399">尚未录入快递单号</div>
+                <div v-else style="font-size:12px; color:var(--rms-c-text-weak)">尚未录入快递单号</div>
                 <div v-if="progressMap[row.id]" class="progress-box">
                   <div class="progress-head">
                     <el-tag size="small" :type="stateTag(progressMap[row.id].state)">{{ stateLabel(progressMap[row.id].state) }}</el-tag>
-                    <span style="margin-left:8px; font-size:12px; color:#909399">共 {{ progressMap[row.id].data.length }} 条轨迹</span>
+                    <span style="margin-left:8px; font-size:12px; color:var(--rms-c-text-weak)">共 {{ progressMap[row.id].data.length }} 条轨迹</span>
                   </div>
                   <el-timeline v-if="progressMap[row.id].data.length" style="margin-top:10px">
                     <el-timeline-item v-for="(n, i) in progressMap[row.id].data" :key="i" :timestamp="n.time || n.ftime" :type="i === 0 ? 'primary' : ''" :hollow="i !== 0" size="small" placement="top">
@@ -149,7 +149,7 @@
         </el-form-item>
         <el-form-item label="收件人手机">
           <el-input v-model="trackingForm.receiverPhone" placeholder="尾号 4 位即可，如 1234" maxlength="11" />
-          <div style="font-size:12px; color:#909399; margin-top:4px">
+          <div style="font-size:12px; color:var(--rms-c-text-weak); margin-top:4px">
             顺丰必填（脱敏校验用）；其他快递可留空，但填了查件更稳定。
           </div>
         </el-form-item>
@@ -270,10 +270,10 @@ const submit = async () => {
 onMounted(load)
 </script>
 <style>
-.flow-node { background: #fff; padding: 8px 12px; border-radius: 4px; text-align: center; min-width: 110px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-.item-row { padding: 8px 0; border-bottom: 1px dashed #ebeef5; }
-.logistics-box { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fff7e6; border: 1px solid #ffe7ba; border-radius: 4px; font-size: 13px; }
-.logistics-box .tracking-no { font-family: Menlo, Consolas, monospace; font-weight: 500; color: #1f2d3d; letter-spacing: 0.5px; }
-.progress-box { margin-top: 10px; padding: 10px 12px; background: #f5faff; border: 1px solid #e3eefc; border-radius: 4px; }
+.flow-node { background: var(--rms-c-bg-card); padding: 8px 12px; border-radius: 4px; text-align: center; min-width: 110px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+.item-row { padding: 8px 0; border-bottom: 1px dashed var(--rms-c-border); }
+.logistics-box { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--rms-c-bg-orange); border: 1px solid var(--rms-c-border); border-radius: 4px; font-size: 13px; }
+.logistics-box .tracking-no { font-family: Menlo, Consolas, monospace; font-weight: 500; color: var(--rms-c-text); letter-spacing: 0.5px; }
+.progress-box { margin-top: 10px; padding: 10px 12px; background: var(--rms-c-bg-blue); border: 1px solid var(--rms-c-border); border-radius: 4px; }
 .progress-box .progress-head { display: flex; align-items: center; }
 </style>

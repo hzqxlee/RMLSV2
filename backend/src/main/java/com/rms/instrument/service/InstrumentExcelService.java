@@ -1,5 +1,6 @@
 package com.rms.instrument.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.rms.common.BizException;
 import com.rms.customer.entity.Customer;
 import com.rms.customer.entity.CustomerSite;
@@ -8,6 +9,7 @@ import com.rms.customer.mapper.CustomerSiteMapper;
 import com.rms.instrument.dto.ImportResult;
 import com.rms.instrument.dto.InstrumentListVO;
 import com.rms.instrument.entity.Instrument;
+import com.rms.instrument.mapper.InstrumentMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
@@ -28,6 +30,7 @@ import java.util.*;
 public class InstrumentExcelService {
 
     private final InstrumentService instrumentService;
+    private final InstrumentMapper instrumentMapper;
     private final CustomerMapper customerMapper;
     private final CustomerSiteMapper customerSiteMapper;
 
@@ -258,6 +261,8 @@ public class InstrumentExcelService {
                     .put(s.getCustomerId(), s.getId());
         }
 
+        Set<String> existingInstrumentKeys = loadExistingInstrumentKeys();
+        Set<String> importedInstrumentKeys = new HashSet<>();
         List<ImportResult.RowError> errors = new ArrayList<>();
         int totalRows = 0;
         int successCount = 0;
@@ -315,6 +320,11 @@ public class InstrumentExcelService {
                     rowErrors.add("所属客户不能为空");
                 }
 
+                if (customerId != null) {
+                    rowErrors.addAll(checkDuplicateInstrument(
+                            customerId, serialNo, assetNo, existingInstrumentKeys, importedInstrumentKeys));
+                }
+
                 // Resolve site (optional)
                 Long siteId = null;
                 if (StringUtils.hasText(siteName) && customerId != null) {
@@ -357,6 +367,7 @@ public class InstrumentExcelService {
 
                 try {
                     instrumentService.create(inst);
+                    addInstrumentKeys(customerId, serialNo, assetNo, importedInstrumentKeys);
                     successCount++;
                 } catch (Exception e) {
                     errors.add(new ImportResult.RowError(rowIdx + 1,
@@ -375,6 +386,50 @@ public class InstrumentExcelService {
         result.setErrorCount(totalRows - successCount);
         result.setErrors(errors);
         return result;
+    }
+
+    private Set<String> loadExistingInstrumentKeys() {
+        List<Instrument> instruments = instrumentMapper.selectList(
+                new LambdaQueryWrapper<Instrument>().eq(Instrument::getStatus, 1));
+        Set<String> keys = new HashSet<>();
+        for (Instrument inst : instruments) {
+            addInstrumentKeys(inst.getCustomerId(), inst.getSerialNo(), inst.getAssetNo(), keys);
+        }
+        return keys;
+    }
+
+    private List<String> checkDuplicateInstrument(Long customerId, String serialNo, String assetNo,
+                                                  Set<String> existingKeys, Set<String> importedKeys) {
+        List<String> errors = new ArrayList<>();
+        String serialKey = instrumentKey(customerId, "SN", serialNo);
+        if (serialKey != null) {
+            if (existingKeys.contains(serialKey)) {
+                errors.add("同一客户下序列号'" + serialNo + "'已存在");
+            } else if (importedKeys.contains(serialKey)) {
+                errors.add("本次导入文件中序列号'" + serialNo + "'重复");
+            }
+        }
+        String assetKey = instrumentKey(customerId, "ASSET", assetNo);
+        if (assetKey != null) {
+            if (existingKeys.contains(assetKey)) {
+                errors.add("同一客户下资产编号'" + assetNo + "'已存在");
+            } else if (importedKeys.contains(assetKey)) {
+                errors.add("本次导入文件中资产编号'" + assetNo + "'重复");
+            }
+        }
+        return errors;
+    }
+
+    private void addInstrumentKeys(Long customerId, String serialNo, String assetNo, Set<String> keys) {
+        String serialKey = instrumentKey(customerId, "SN", serialNo);
+        if (serialKey != null) keys.add(serialKey);
+        String assetKey = instrumentKey(customerId, "ASSET", assetNo);
+        if (assetKey != null) keys.add(assetKey);
+    }
+
+    private String instrumentKey(Long customerId, String type, String value) {
+        if (customerId == null || !StringUtils.hasText(value)) return null;
+        return customerId + "|" + type + "|" + value.trim().toUpperCase(Locale.ROOT);
     }
 
     private boolean validateHeader(XSSFRow headerRow) {

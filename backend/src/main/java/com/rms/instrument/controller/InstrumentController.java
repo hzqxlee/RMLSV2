@@ -65,6 +65,13 @@ public class InstrumentController {
         return R.ok();
     }
 
+    @DeleteMapping("/{id}")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> delete(@PathVariable Long id) {
+        service.delete(id);
+        return R.ok();
+    }
+
     @PostMapping("/{id}/mark-qr-printed")
     @RequireRole({Roles.BOSS, Roles.STAFF})
     public R<Void> markQrPrinted(@PathVariable Long id) {

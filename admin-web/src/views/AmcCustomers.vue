@@ -43,7 +43,7 @@
         </el-table-column>
         <el-table-column label="合同 / 已发生" width="200">
           <template #default="{row}">
-            <div style="font-size:12px; color:#606266">¥{{ fmt10k(row.costNow) }} / ¥{{ fmt10k(row.amount) }}</div>
+            <div style="font-size:12px; color: var(--rms-c-text-sub)">¥{{ fmt10k(row.costNow) }} / ¥{{ fmt10k(row.amount) }}</div>
             <div style="display:flex; align-items:center; gap:6px; margin-top:2px">
               <el-progress :percentage="Math.min(100, row.costPct)" :show-text="false" :color="row.costPct >= 85 ? 'var(--rms-c-danger)' : (row.costPct >= 65 ? 'var(--rms-c-warning)' : 'var(--rms-c-success)')" style="flex:1" />
               <span style="font-size:11px; width:40px">{{ Number(row.costPct).toFixed(0) }}%</span>
@@ -55,7 +55,7 @@
             <div :style="{color: row.forecastPct < 0 ? 'var(--rms-c-danger)' : (row.forecastPct < 10 ? 'var(--rms-c-warning)' : 'var(--rms-c-success)'), fontWeight: 600, fontSize: '14px'}">
               {{ Number(row.forecastPct).toFixed(1) }}%
             </div>
-            <div style="font-size:11px; color:#909399">¥ {{ fmt10k(row.forecastProfit) }}</div>
+            <div style="font-size:11px; color:var(--rms-c-text-weak)">¥ {{ fmt10k(row.forecastProfit) }}</div>
           </template>
         </el-table-column>
         <el-table-column label="健康度" width="80" align="center">
@@ -102,6 +102,6 @@ onMounted(async () => {
 })
 </script>
 <style>
-.warn-item { padding: 8px 0; border-bottom: 1px dashed #ebeef5; font-size: 13px; }
+.warn-item { padding: 8px 0; border-bottom: 1px dashed var(--rms-c-border); font-size: 13px; }
 .warn-item:last-child { border-bottom: 0; }
 </style>

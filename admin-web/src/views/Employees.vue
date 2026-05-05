@@ -132,7 +132,7 @@
     <el-dialog v-model="resetVisible" title="重置密码" width="420px">
       <el-form :model="resetForm" :rules="resetRules" ref="resetFormRef" label-width="90px">
         <el-form-item label="目标用户">
-          <span style="color:#606266">{{ resetForm.username }} · {{ resetForm.realName }}</span>
+          <span style="color:var(--rms-c-text-sub)">{{ resetForm.username }} · {{ resetForm.realName }}</span>
         </el-form-item>
         <el-form-item label="新密码" prop="newPassword">
           <el-input v-model="resetForm.newPassword" show-password placeholder="至少 6 位" />

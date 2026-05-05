@@ -15,7 +15,7 @@
             <el-button @click="intakeText = '实验室生产都停了，这台液相泵压力完全上不来，今天必须搞定！'">示例 1（紧急）</el-button>
             <el-button @click="intakeText = '气相色谱 Shimadzu GC-2010 最近基线漂移，下周有空帮忙看看'">示例 2（普通）</el-button>
           </div>
-          <div v-if="intakeResult" style="margin-top:14px; padding:12px; background:#f9fbff; border:1px solid #d3adf7; border-radius:6px">
+          <div v-if="intakeResult" style="margin-top:14px; padding:12px; background:var(--rms-c-bg); border:1px solid #d3adf7; border-radius:6px">
             <b style="color:#722ed1">解析结果：</b>
             <pre style="margin:8px 0 0; font-size:12px; white-space:pre-wrap">{{ JSON.stringify(intakeResult.data, null, 2) }}</pre>
           </div>
@@ -43,7 +43,7 @@
               <span class="conf">{{ (c.confidence * 100).toFixed(0) }}%</span>
               <div class="steps">{{ c.checkSteps }}</div>
             </div>
-            <div style="color:#909399; font-size:12px; margin-top:10px; text-align:right">
+            <div style="color:var(--rms-c-text-weak); font-size:12px; margin-top:10px; text-align:right">
               {{ diagResult.data.tokens }} tokens · {{ diagResult.data.latencyMs }}ms
             </div>
           </div>
@@ -86,8 +86,8 @@ const runDiag = async () => {
 }
 </script>
 <style>
-.cause-item { padding: 10px 0; border-bottom: 1px dashed #ebeef5; }
+.cause-item { padding: 10px 0; border-bottom: 1px dashed var(--rms-c-border); }
 .cause-item:last-child { border-bottom: 0; }
-.cause-item .conf { color: #909399; font-size: 12px; margin-left: 8px; }
-.cause-item .steps { color: #606266; font-size: 12px; margin-top: 6px; line-height: 1.6; }
+.cause-item .conf { color: var(--rms-c-text-weak); font-size: 12px; margin-left: 8px; }
+.cause-item .steps { color: var(--rms-c-text-sub); font-size: 12px; margin-top: 6px; line-height: 1.6; }
 </style>

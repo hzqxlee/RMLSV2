@@ -12,3 +12,6 @@ spring:
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
+
+tianyancha:
+  token: 086119d1-de12-4467-9450-102fcdaa95ff

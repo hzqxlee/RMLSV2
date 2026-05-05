@@ -8,48 +8,62 @@
       <el-col :span="6"><el-card><div class="kpi-label">未贴二维码</div><div class="kpi-value" style="color:var(--rms-c-danger)">{{ noQrCount }}</div><div class="kpi-sub">去维保客户详情批量贴</div></el-card></el-col>
     </el-row>
     <el-card>
-      <div class="page-toolbar">
-        <el-input v-model="keyword" placeholder="序列号/型号" size="small" style="width:200px" @keyup.enter="load" clearable />
-        <el-input v-model="brand" placeholder="品牌" size="small" style="width:150px" clearable />
-        <el-select v-model="customerFilter" placeholder="所属客户" size="small" filterable clearable style="width:200px" @change="load">
-          <el-option v-for="c in customers" :key="c.id" :value="c.id" :label="c.shortName || c.name" />
-        </el-select>
-        <el-button type="primary" size="small" @click="load">搜索</el-button>
-        <div class="spacer"></div>
+      <div class="page-toolbar instruments-toolbar">
+        <div class="instrument-filters">
+          <el-input v-model="keyword" placeholder="序列号/型号" size="small" style="width:200px" @keyup.enter="load" clearable />
+          <el-input v-model="brand" placeholder="品牌" size="small" style="width:150px" clearable />
+          <el-select v-model="customerFilter" placeholder="所属客户" size="small" filterable clearable style="width:200px" @change="load">
+            <el-option v-for="c in customers" :key="c.id" :value="c.id" :label="c.shortName || c.name" />
+          </el-select>
+          <el-button type="primary" size="small" @click="load">搜索</el-button>
+        </div>
         <el-button v-if="auth.canManage" size="small" type="primary" @click="openCreate"><el-icon><Plus /></el-icon>新增仪器</el-button>
       </div>
-      <el-table :data="list" size="small" @row-click="goto" class="el-table--clickable">
-        <el-table-column prop="qrCode" label="二维码" width="140" />
-        <el-table-column label="所属客户" min-width="160">
+      <el-table :data="list" size="small" @row-click="goto" class="el-table--clickable instrument-table">
+        <el-table-column prop="qrCode" label="二维码" width="88" />
+        <el-table-column label="所属客户" min-width="110">
           <template #default="{row}">
             <div style="font-weight:500">{{ row.customerShortName || row.customerName || '—' }}</div>
-            <div v-if="row.siteName" style="font-size:12px; color:#909399">{{ row.siteName }}</div>
+            <div v-if="row.siteName" style="font-size:12px; color:var(--rms-c-text-weak)">{{ row.siteName }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="品牌/型号" min-width="180">
+        <el-table-column label="品牌/型号" min-width="120">
           <template #default="{row}">
             <div style="font-weight:500">{{ row.brand }} {{ row.model }}</div>
-            <div style="font-size:12px; color:#909399">{{ row.category }}</div>
+            <div style="font-size:12px; color:var(--rms-c-text-weak)">{{ row.category }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="serialNo" label="序列号" width="140" />
-        <el-table-column label="健康度" width="90" align="center">
+        <el-table-column prop="serialNo" label="序列号" width="86" />
+        <el-table-column label="健康度" width="60" align="center">
           <template #default="{row}">
             <el-tag size="small" :type="row.healthScore >= 80 ? 'success' : (row.healthScore >= 60 ? 'warning' : 'danger')">{{ row.healthScore }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="累计维修" width="90" align="center">
+        <el-table-column label="累计维修" width="62" align="center">
           <template #default="{row}">
             <el-tag size="small" :type="(row.totalRepairs || 0) >= 3 ? 'danger' : ''">{{ row.totalRepairs || 0 }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="二维码" width="80" align="center">
+        <el-table-column label="二维码" width="54" align="center">
           <template #default="{row}">
             <el-tag size="small" :type="row.qrPrinted === 1 ? 'success' : 'warning'">{{ row.qrPrinted === 1 ? '已贴' : '未贴' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="80">
-          <template #default="{row}"><el-button size="small" link type="primary" @click.stop="goto(row)">详情</el-button></template>
+        <el-table-column
+          label="操作"
+          width="112"
+          align="right"
+          header-align="right"
+          class-name="instrument-actions-column"
+          header-class-name="instrument-actions-header"
+        >
+          <template #default="{row}">
+            <div class="instrument-actions">
+              <el-button size="small" link type="primary" @click.stop="goto(row)">详情</el-button>
+              <el-button v-if="auth.canManage" size="small" link type="warning" @click.stop="openRepair(row)">报修</el-button>
+              <el-button v-if="auth.canManage" size="small" link type="danger" @click.stop="removeInstrument(row)">删除</el-button>
+            </div>
+          </template>
         </el-table-column>
       </el-table>
     </el-card>
@@ -113,7 +127,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import http from '../api/http'
 import { useAuthStore } from '../stores/auth'
@@ -143,6 +157,28 @@ async function loadCustomers() {
     const d = await http.get('/customers', { params: { page: 1, size: 200 } })
     customers.value = d.list
   } catch (_) { customers.value = [] }
+}
+
+function instrumentName(row) {
+  return `${row.brand || ''} ${row.model || ''}`.trim() || row.serialNo || row.qrCode || '该仪器'
+}
+
+async function removeInstrument(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除 ${instrumentName(row)} 吗？删除后该仪器将从清单中隐藏，历史任务记录会保留。`,
+      '删除仪器',
+      {
+        type: 'warning',
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+        confirmButtonClass: 'el-button--danger',
+      }
+    )
+  } catch (_) { return }
+  await http.delete(`/instruments/${row.id}`)
+  ElMessage.success('仪器已删除')
+  await load()
 }
 
 onMounted(async () => { await Promise.all([load(), loadCustomers()]) })
@@ -190,4 +226,53 @@ async function submit() {
     router.push(`/instruments/${id}`)
   } finally { submitting.value = false }
 }
+
+function openRepair(row) {
+  router.push({ path: '/tasks', query: { create: 1, customerId: row.customerId, instrumentId: row.id } })
+}
 </script>
+<style scoped>
+.instruments-toolbar {
+  justify-content: space-between;
+}
+
+.instrument-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.instruments-toolbar > .el-button {
+  margin-left: auto;
+}
+
+.instrument-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+
+.instrument-actions :deep(.el-button) {
+  margin-left: 0;
+}
+
+.instrument-actions :deep(.el-button.is-link) {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.instrument-table :deep(.el-table__cell.is-center .cell) {
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+}
+
+:deep(.instrument-actions-column .cell),
+:deep(.instrument-actions-header .cell) {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 0 !important;
+  padding-left: 4px !important;
+}
+</style>

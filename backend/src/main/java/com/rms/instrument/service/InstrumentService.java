@@ -49,6 +49,7 @@ public class InstrumentService {
 
     private LambdaQueryWrapper<Instrument> buildQuery(String keyword, String brand, String category, Long customerId, Long siteId) {
         LambdaQueryWrapper<Instrument> qw = new LambdaQueryWrapper<>();
+        qw.eq(Instrument::getStatus, 1);
         if (StringUtils.hasText(keyword)) {
             qw.and(w -> w.like(Instrument::getSerialNo, keyword)
                     .or().like(Instrument::getModel, keyword)
@@ -91,13 +92,14 @@ public class InstrumentService {
 
     public Instrument getById(Long id) {
         Instrument i = mapper.selectById(id);
-        if (i == null) throw BizException.of(404, "仪器不存在");
+        if (i == null || !Objects.equals(i.getStatus(), 1)) throw BizException.of(404, "仪器不存在");
         return i;
     }
 
     public Instrument getByQrCode(String qrCode) {
         LambdaQueryWrapper<Instrument> qw = new LambdaQueryWrapper<>();
-        qw.eq(Instrument::getQrCode, qrCode);
+        qw.eq(Instrument::getQrCode, qrCode)
+                .eq(Instrument::getStatus, 1);
         Instrument i = mapper.selectOne(qw);
         if (i == null) throw BizException.of(404, "二维码无效");
         return i;
@@ -128,6 +130,15 @@ public class InstrumentService {
         patch.setId(id);
         patch.setQrCode(exists.getQrCode()); // 二维码不可修改
         patch.setCreatedAt(exists.getCreatedAt());
+        mapper.updateById(patch);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        getById(id);
+        Instrument patch = new Instrument();
+        patch.setId(id);
+        patch.setStatus(0);
         mapper.updateById(patch);
     }
 

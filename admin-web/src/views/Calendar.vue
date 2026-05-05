@@ -90,15 +90,15 @@ const load = async () => {
 onMounted(load)
 </script>
 <style>
-.cal-head { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-size: 12px; color: #909399; text-align: center; margin-bottom: 4px; }
+.cal-head { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-size: 12px; color: var(--rms-c-text-weak); text-align: center; margin-bottom: 4px; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.cal-cell { background: #fff; border: 1px solid #ebeef5; border-radius: 3px; min-height: 100px; padding: 6px; font-size: 12px; }
-.cal-cell.other { background: #fafafa; color: #c0c4cc; }
-.cal-cell.today { background: #f0f9ff; border-color: var(--rms-c-primary); }
+.cal-cell { background: var(--rms-c-bg-card); border: 1px solid var(--rms-c-border); border-radius: 3px; min-height: 100px; padding: 6px; font-size: 12px; }
+.cal-cell.other { background: var(--rms-c-bg); color: var(--rms-c-text-placeholder); }
+.cal-cell.today { background: var(--rms-c-active-bg); border-color: var(--rms-c-primary); }
 .cal-cell .date { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
-.cal-cell .ev { padding: 3px 5px; border-radius: 2px; margin-bottom: 2px; font-size: 11px; background: #e6f4ff; color: #1890ff; }
-.cal-cell .ev.pm { background: #f0f9eb; color: var(--rms-c-success); }
-.cal-cell .ev.overdue { background: #fef0f0; color: var(--rms-c-danger); }
+.cal-cell .ev { padding: 3px 5px; border-radius: 2px; margin-bottom: 2px; font-size: 11px; background: var(--rms-c-bg-blue); color: var(--rms-c-primary); }
+.cal-cell .ev.pm { background: var(--rms-c-bg-green); color: var(--rms-c-success); }
+.cal-cell .ev.overdue { background: var(--rms-c-bg-red); color: var(--rms-c-danger); }
 .cal-cell .ev .title { font-weight: 500; }
 .cal-cell .ev .sub { opacity: 0.8; }
 </style>

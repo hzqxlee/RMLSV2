@@ -102,7 +102,7 @@
               </div>
               <div class="action-sub">
                 <span>{{ i.customerName }}</span>
-                <span style="color:#909399; margin-left:auto">{{ i.qrCode }}</span>
+                <span style="color:var(--rms-c-text-weak); margin-left:auto">{{ i.qrCode }}</span>
               </div>
             </div>
           </div>
@@ -192,7 +192,7 @@ const typePieOption = computed(() => {
   return {
     tooltip: { trigger: 'item', formatter: p => `${p.name}<br/>¥ ${fmtAmount(p.value)} (${p.percent}%)` },
     legend: { bottom: 0, textStyle: { fontSize: 12 } },
-    color: ['var(--rms-c-success)', 'var(--rms-c-warning)', '#909399'],
+    color: ['var(--rms-c-success)', 'var(--rms-c-warning)', 'var(--rms-c-text-weak)'],
     series: [{
       type: 'pie',
       radius: ['45%', '70%'],
@@ -215,7 +215,7 @@ const healthBarOption = computed(() => {
     yAxis: { type: 'value', minInterval: 1 },
     series: [{
       type: 'bar',
-      data: data.map(d => ({ value: Number(d.count), itemStyle: { color: bandColor[d.band] || '#909399' } })),
+      data: data.map(d => ({ value: Number(d.count), itemStyle: { color: bandColor[d.band] || 'var(--rms-c-text-weak)' } })),
       barWidth: '50%',
       label: { show: true, position: 'top', fontSize: 11 },
     }],
@@ -261,7 +261,7 @@ const trendLineOption = computed(() => {
   transition: background 0.15s;
 }
 .action-item:last-child { border-bottom: 0; }
-.action-item:hover { background: #f0f9ff; }
+.action-item:hover { background: var(--rms-c-active-bg); }
 .action-line {
   display: flex;
   justify-content: space-between;

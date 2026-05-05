@@ -42,15 +42,15 @@
                   既没在包年维保里，也不在维修后的保修期内——下次报修要单独签合同收费。
                 </div>
               </template>
-              <span>AMC / 维修质保 / 过保 <el-icon style="vertical-align:middle; color:#909399"><InfoFilled /></el-icon></span>
+              <span>AMC / 维修质保 / 过保 <el-icon style="vertical-align:middle; color:var(--rms-c-text-weak)"><InfoFilled /></el-icon></span>
             </el-tooltip>
           </template>
           <template #default="{row}">
             <span style="color:var(--rms-c-success)">{{ row.inWarrantyCount || 0 }}</span>
-            <span style="margin: 0 4px; color:#c0c4cc">/</span>
+            <span style="margin: 0 4px; color:var(--rms-c-text-placeholder)">/</span>
             <span style="color:var(--rms-c-primary)">{{ row.repairWarrantyCount || 0 }}</span>
-            <span style="margin: 0 4px; color:#c0c4cc">/</span>
-            <span :style="{color: row.overdueCount > 0 ? 'var(--rms-c-warning)' : '#909399'}">{{ row.overdueCount || 0 }}</span>
+            <span style="margin: 0 4px; color:var(--rms-c-text-placeholder)">/</span>
+            <span :style="{color: row.overdueCount > 0 ? 'var(--rms-c-warning)' : 'var(--rms-c-text-weak)'}">{{ row.overdueCount || 0 }}</span>
           </template>
         </el-table-column>
         <el-table-column label="活跃合同" width="90" align="center">
@@ -85,7 +85,7 @@
                 <template #default="{ item }">
                   <div style="line-height:1.4; padding:4px 0">
                     <div style="font-weight:500">{{ item.name }}</div>
-                    <div style="font-size:12px; color:#909399">
+                    <div style="font-size:12px; color:var(--rms-c-text-weak)">
                       <span v-if="item.creditCode">{{ item.creditCode }}</span>
                       <span v-if="item.regLocation" style="margin-left:8px">· {{ item.regLocation }}</span>
                     </div>

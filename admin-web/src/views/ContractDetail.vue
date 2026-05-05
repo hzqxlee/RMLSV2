@@ -29,7 +29,7 @@
       <div v-if="isBoss && (c.status === 'DRAFT' || c.status === 'PENDING_APPROVAL')" style="margin-top:16px">
         <el-button type="primary" @click="approve">老板审批 · 激活</el-button>
       </div>
-      <div v-else-if="c.status === 'ACTIVE'" style="margin-top:12px; font-size:12px; color:#909399">
+      <div v-else-if="c.status === 'ACTIVE'" style="margin-top:12px; font-size:12px; color:var(--rms-c-text-weak)">
         合同履约中：金额与起止日期不可编辑（如需变更请先终止后重签）；备注、付款条款、报告周期可修改。
       </div>
 
@@ -50,12 +50,12 @@
             <el-button type="primary"><el-icon><UploadFilled /></el-icon>上传已签 PDF</el-button>
           </el-upload>
 
-          <div v-if="c.signedFileUrl" style="display:flex; align-items:center; gap:8px; padding:6px 10px; background:#f0f9ff; border-radius:4px">
+          <div v-if="c.signedFileUrl" style="display:flex; align-items:center; gap:8px; padding:6px 10px; background:var(--rms-c-active-bg); border-radius:4px">
             <el-icon color="var(--rms-c-success)"><DocumentChecked /></el-icon>
             <span style="font-size:13px">已上传：{{ signedFilename }}</span>
             <el-button size="small" link type="primary" @click="downloadSigned">下载</el-button>
           </div>
-          <div v-else style="font-size:13px; color:#909399; align-self:center">尚未上传签字件</div>
+          <div v-else style="font-size:13px; color:var(--rms-c-text-weak); align-self:center">尚未上传签字件</div>
         </div>
       </template>
 
@@ -76,7 +76,7 @@
         <el-table-column label="品牌/型号" min-width="180">
           <template #default="{row}">
             <div style="font-weight:500">{{ row.brand }} {{ row.model }}</div>
-            <div style="font-size:12px; color:#909399">{{ row.category || '' }}</div>
+            <div style="font-size:12px; color:var(--rms-c-text-weak)">{{ row.category || '' }}</div>
           </template>
         </el-table-column>
         <el-table-column prop="serialNo" label="序列号" width="140" />
@@ -88,7 +88,7 @@
         <el-table-column label="巡检/PM 频次" width="120" align="center">
           <template #default="{row}">
             {{ row.inspectionFreq ?? '—' }} / {{ row.pmFreq ?? '—' }}
-            <div style="font-size:11px; color:#909399">次每年</div>
+            <div style="font-size:11px; color:var(--rms-c-text-weak)">次每年</div>
           </template>
         </el-table-column>
         <el-table-column label="配件政策" width="110">
@@ -191,7 +191,7 @@
             <el-option v-for="i in addableInstruments" :key="i.id" :value="i.id"
               :label="(i.brand || '') + ' ' + (i.model || '') + (i.serialNo ? ' · SN ' + i.serialNo : '')" />
           </el-select>
-          <div v-if="customerInstruments.length && addableInstruments.length === 0" style="font-size:12px; color:#909399; margin-top:4px">
+          <div v-if="customerInstruments.length && addableInstruments.length === 0" style="font-size:12px; color:var(--rms-c-text-weak); margin-top:4px">
             该客户名下的仪器都已在本合同内
           </div>
         </el-form-item>
@@ -331,15 +331,15 @@
     <el-dialog v-model="importVisible" title="导入覆盖仪器" width="520px" @close="importResult = null">
       <div style="margin-bottom:16px">
         <el-button size="small" @click="downloadImportTemplate"><el-icon><Download /></el-icon>下载导入模板</el-button>
-        <span style="font-size:12px; color:#909399; margin-left:8px">按模板填写或直接上传导出的Excel</span>
+        <span style="font-size:12px; color:var(--rms-c-text-weak); margin-left:8px">按模板填写或直接上传导出的Excel</span>
       </div>
-      <div style="border:2px dashed #dcdfe6; border-radius:8px; padding:32px; text-align:center; cursor:pointer; transition:border-color .2s"
+      <div style="border:2px dashed var(--rms-c-border); border-radius:8px; padding:32px; text-align:center; cursor:pointer; transition:border-color .2s"
            @click="$refs.importFileInput.click()"
            @dragover.prevent="e => e.currentTarget.style.borderColor='var(--el-color-primary)'"
-           @dragleave="e => e.currentTarget.style.borderColor='#dcdfe6'"
+           @dragleave="e => e.currentTarget.style.borderColor='var(--rms-c-border)'"
            @drop.prevent="handleImportDrop">
-        <el-icon style="font-size:40px; color:#c0c4cc"><UploadFilled /></el-icon>
-        <div style="margin-top:8px; color:#606266">拖拽 .xlsx 文件到此处，或<em style="color:var(--el-color-primary)">点击选择</em></div>
+        <el-icon style="font-size:40px; color:var(--rms-c-text-placeholder)"><UploadFilled /></el-icon>
+        <div style="margin-top:8px; color:var(--rms-c-text-sub)">拖拽 .xlsx 文件到此处，或<em style="color:var(--el-color-primary)">点击选择</em></div>
         <div v-if="importFileName" style="margin-top:8px; color:var(--el-color-primary); font-size:13px">已选：{{ importFileName }}</div>
       </div>
       <input ref="importFileInput" type="file" accept=".xlsx" style="display:none" @change="onImportFilePicked" />
@@ -354,7 +354,7 @@
         <el-alert v-else type="warning" :closable="false"
           :title="'成功 ' + importResult.added + ' 台，失败 ' + importResult.errors.length + ' 条'">
           <div style="max-height:200px; overflow-y:auto; font-size:12px; margin-top:8px">
-            <div v-for="(e, i) in importResult.errors" :key="i" style="color:#e6a23c; margin-bottom:4px">{{ e }}</div>
+            <div v-for="(e, i) in importResult.errors" :key="i" style="color:var(--rms-c-warning); margin-bottom:4px">{{ e }}</div>
           </div>
         </el-alert>
       </div>

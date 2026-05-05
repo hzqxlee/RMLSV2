@@ -58,7 +58,7 @@
             该客户名下无建档仪器，请先到「仪器管理」新增
           </div>
           <div v-if="coverage" class="coverage-hint"
-            :style="{background: coverage.covered ? '#f0f9ff' : '#fef0f0', color: coverage.covered ? '#1890ff' : 'var(--rms-c-danger)'}">
+            :style="{background: coverage.covered ? 'var(--rms-c-active-bg)' : 'var(--rms-c-bg-red)', color: coverage.covered ? 'var(--rms-c-primary)' : 'var(--rms-c-danger)'}">
             <el-tag size="small" :type="coverage.type === 'AMC' ? 'success' : (coverage.type === 'WARRANTY' ? 'warning' : 'info')" style="margin-right:6px">
               {{ coverage.type === 'AMC' ? 'AMC 合同内' : (coverage.type === 'WARRANTY' ? '维修质保期内' : '无覆盖') }}
             </el-tag>
@@ -80,7 +80,7 @@
             <el-radio :value="1" :disabled="!coverage?.covered">合同内免费</el-radio>
             <el-radio :value="0">客户自费</el-radio>
           </el-radio-group>
-          <div v-if="!coverage?.covered && form.instrumentId" style="font-size:12px; color:#909399; margin-top:4px">
+          <div v-if="!coverage?.covered && form.instrumentId" style="font-size:12px; color:var(--rms-c-text-weak); margin-top:4px">
             未覆盖的仪器默认客户自费；如需转为合同内，请先到「合同管理」新建维修合同
           </div>
         </el-form-item>
@@ -97,13 +97,14 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import http from '../api/http'
 import { taskTypeLabel } from '../constants/status'
 
 const router = useRouter()
+const route = useRoute()
 const loading = ref(false); const kanban = ref({}); const customers = ref([])
 
 const cols = [
@@ -210,26 +211,41 @@ async function submit() {
   } finally { submitting.value = false }
 }
 
-onMounted(() => { load(); loadCustomers() })
+onMounted(async () => {
+  await Promise.all([load(), loadCustomers()])
+  if (route.query.create === '1') {
+    form.value = emptyForm()
+    if (route.query.customerId) {
+      form.value.customerId = Number(route.query.customerId)
+      await onCustomerChange(form.value.customerId)
+    }
+    if (route.query.instrumentId) {
+      form.value.instrumentId = Number(route.query.instrumentId)
+      onInstrumentChange(form.value.instrumentId)
+    }
+    createVisible.value = true
+    router.replace({ path: '/tasks' })
+  }
+})
 </script>
 <style>
 .kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 @media (min-width: 1600px) { .kanban { grid-template-columns: repeat(8, 1fr); } }
-.kan-col { background: #fff; border-radius: 6px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); min-height: 350px; display: flex; flex-direction: column; }
-.kan-head { font-weight: 600; display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #ebeef5; margin-bottom: 10px; color: #1f2d3d; font-size: 13px; }
+.kan-col { background: var(--rms-c-bg-card); border-radius: 6px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); min-height: 350px; display: flex; flex-direction: column; }
+.kan-head { font-weight: 600; display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--rms-c-border); margin-bottom: 10px; color: var(--rms-c-text); font-size: 13px; }
 .kan-body { flex: 1; overflow-y: auto; }
-.task-card { background: #fafafa; border-left: 3px solid #909399; border-radius: 4px; padding: 8px 10px; margin-bottom: 8px; cursor: pointer; font-size: 12px; transition: all .15s; }
-.task-card:hover { background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.08); transform: translateY(-1px); }
+.task-card { background: var(--rms-c-bg); border-left: 3px solid var(--rms-c-text-weak); border-radius: 4px; padding: 8px 10px; margin-bottom: 8px; cursor: pointer; font-size: 12px; transition: all .15s; }
+.task-card:hover { background: var(--rms-c-bg-card); box-shadow: 0 4px 10px rgba(0,0,0,0.08); transform: translateY(-1px); }
 .task-card.type-repair { border-left-color: var(--rms-c-danger); }
 .task-card.type-inspection { border-left-color: var(--rms-c-primary); }
 .task-card.type-pm { border-left-color: var(--rms-c-success); }
 .task-card.type-relocation { border-left-color: var(--rms-c-warning); }
-.task-card .tno { color: #909399; font-size: 11px; }
+.task-card .tno { color: var(--rms-c-text-weak); font-size: 11px; }
 .task-card .tags { margin: 4px 0; }
 .task-card .tags .el-tag { margin-right: 3px; }
-.task-card .cust { font-weight: 500; color: #303133; margin: 3px 0; }
-.task-card .desc { color: #606266; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px; }
-.task-card .footer { display: flex; justify-content: space-between; color: #909399; font-size: 11px; }
+.task-card .cust { font-weight: 500; color: var(--rms-c-text); margin: 3px 0; }
+.task-card .desc { color: var(--rms-c-text-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px; }
+.task-card .footer { display: flex; justify-content: space-between; color: var(--rms-c-text-weak); font-size: 11px; }
 .task-card .sla { color: var(--rms-c-danger); font-weight: 500; }
 .coverage-hint { font-size: 12px; margin-top: 6px; padding: 6px 10px; border-radius: 4px; }
 </style>

@@ -122,8 +122,8 @@
             <template #header><span>📄 服务报告</span></template>
             <el-collapse>
               <el-collapse-item v-for="r in reports" :key="r.id" :title="`v${r.version} · ${r.title} · ${fmt(r.generatedAt)}`" :name="r.id">
-                <pre style="white-space:pre-wrap; background:#fafafa; padding:12px; border-radius:4px">{{ r.contentMd }}</pre>
-                <div style="color:#909399; font-size:12px">{{ r.tokens }} tokens · {{ r.latencyMs }}ms</div>
+                <pre style="white-space:pre-wrap; background: var(--rms-c-bg); padding:12px; border-radius:4px">{{ r.contentMd }}</pre>
+                <div style="color:var(--rms-c-text-weak); font-size:12px">{{ r.tokens }} tokens · {{ r.latencyMs }}ms</div>
               </el-collapse-item>
             </el-collapse>
           </el-card>
@@ -145,7 +145,7 @@
               <div v-if="diagnosis.suggestedParts?.length" style="margin-top:10px">
                 <b>建议配件</b>：<el-tag v-for="p in diagnosis.suggestedParts" :key="p.name" size="small" style="margin-right:4px">{{ p.name }}</el-tag>
               </div>
-              <div style="color:#909399; font-size:12px; margin-top:10px">预计工时 {{ diagnosis.estimatedHours }}h · {{ diagnosis.tokens }} tokens · {{ diagnosis.latencyMs }}ms</div>
+              <div style="color:var(--rms-c-text-weak); font-size:12px; margin-top:10px">预计工时 {{ diagnosis.estimatedHours }}h · {{ diagnosis.tokens }} tokens · {{ diagnosis.latencyMs }}ms</div>
             </div>
           </el-card>
         </el-col>
@@ -159,7 +159,7 @@
             <el-option v-for="p in partsList" :key="p.parts.id" :value="p.parts.id"
               :label="`${p.parts.sku} · ${p.parts.name} · 余 ${p.qty}`" :disabled="Number(p.qty) <= 0" />
           </el-select>
-          <div v-if="selectedPartsStock != null" style="font-size:12px; color:#909399; margin-top:4px">
+          <div v-if="selectedPartsStock != null" style="font-size:12px; color:var(--rms-c-text-weak); margin-top:4px">
             当前库存 {{ selectedPartsStock }} · 均价 ¥ {{ Number(selectedPartsAvgCost).toFixed(2) }}
           </div>
         </el-form-item>
@@ -417,8 +417,8 @@ const genReport = async () => {
 onMounted(load)
 </script>
 <style>
-.cause-item { padding: 8px 0; border-bottom: 1px dashed #ebeef5; }
+.cause-item { padding: 8px 0; border-bottom: 1px dashed var(--rms-c-border); }
 .cause-item:last-child { border-bottom: 0; }
-.cause-item .conf { color: #909399; font-size: 12px; margin-left: 8px; }
-.cause-item .steps { color: #606266; font-size: 12px; margin-top: 4px; line-height: 1.6; }
+.cause-item .conf { color: var(--rms-c-text-weak); font-size: 12px; margin-left: 8px; }
+.cause-item .steps { color: var(--rms-c-text-sub); font-size: 12px; margin-top: 4px; line-height: 1.6; }
 </style>

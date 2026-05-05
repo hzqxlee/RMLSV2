@@ -25,7 +25,7 @@
         </el-card></el-col>
         <el-col :span="6"><el-card>
           <div class="kpi-label">合同成本占比</div>
-          <div class="kpi-value" :style="{color: d.summary.costPct >= 85 ? 'var(--rms-c-danger)' : '#1890ff'}">{{ Number(d.summary.costPct).toFixed(0) }}%</div>
+          <div class="kpi-value" :style="{color: d.summary.costPct >= 85 ? 'var(--rms-c-danger)' : 'var(--rms-c-primary)'}">{{ Number(d.summary.costPct).toFixed(0) }}%</div>
           <div class="kpi-sub">¥ {{ fmt10k(d.summary.costNow) }} / ¥ {{ fmt10k(d.summary.amount) }}</div>
         </el-card></el-col>
       </el-row>
@@ -48,7 +48,7 @@
           <el-table-column label="仪器" min-width="200">
             <template #default="{row}">
               <div style="font-weight:500">{{ row.brand }} {{ row.model }}</div>
-              <div style="font-size:12px; color:#909399">SN: {{ row.serialNo || '—' }}</div>
+              <div style="font-size:12px; color:var(--rms-c-text-weak)">SN: {{ row.serialNo || '—' }}</div>
             </template>
           </el-table-column>
           <el-table-column prop="category" label="类别" width="120" />
@@ -57,7 +57,7 @@
               <el-tag size="small" :type="row.qrPrinted === 1 ? 'success' : 'warning'">
                 {{ row.qrPrinted === 1 ? '已贴' : '未贴' }}
               </el-tag>
-              <div style="font-size:11px; color:#909399; margin-top:2px">{{ row.qrCode }}</div>
+              <div style="font-size:11px; color:var(--rms-c-text-weak); margin-top:2px">{{ row.qrCode }}</div>
             </template>
           </el-table-column>
           <el-table-column label="健康度" width="80" align="center">
@@ -77,7 +77,7 @@
       <!-- 二维码打印预览弹窗 -->
       <el-dialog v-model="printVisible" title="二维码批量打印" width="860px" top="5vh">
         <div style="margin-bottom:10px; display:flex; gap:10px; align-items:center">
-          <span style="color:#909399; font-size:13px">共 {{ qrTargets.length }} 张 · {{ d.customer.name }}</span>
+          <span style="color:var(--rms-c-text-weak); font-size:13px">共 {{ qrTargets.length }} 张 · {{ d.customer.name }}</span>
           <div class="spacer"></div>
           <el-radio-group v-model="qrSize" size="small">
             <el-radio-button value="small">小 40×40mm</el-radio-button>
@@ -106,8 +106,8 @@
           <el-card>
             <template #header><span>💰 成本总览 <el-tag size="small" class="ai-badge">AI 预测</el-tag></span></template>
             <div class="cost-row"><span>合同金额</span><b>¥ {{ fmt(d.summary.amount) }}</b></div>
-            <div class="cost-row"><span>已发生成本</span><b style="color:#1890ff">¥ {{ fmt(d.summary.costNow) }}</b></div>
-            <el-progress :percentage="Math.min(100, Number(d.summary.costPct))" :color="Number(d.summary.costPct) >= 85 ? 'var(--rms-c-danger)' : '#1890ff'" style="margin:10px 0" />
+            <div class="cost-row"><span>已发生成本</span><b style="color:var(--rms-c-primary)">¥ {{ fmt(d.summary.costNow) }}</b></div>
+            <el-progress :percentage="Math.min(100, Number(d.summary.costPct))" :color="Number(d.summary.costPct) >= 85 ? 'var(--rms-c-danger)' : 'var(--rms-c-primary)'" style="margin:10px 0" />
             <div class="cost-row"><span>AI 预测年末总成本</span><b>¥ {{ fmt(predictedCost) }}</b></div>
             <div class="cost-row"><span>预计毛利</span><b :style="{color: Number(d.summary.forecastPct) < 0 ? 'var(--rms-c-danger)' : 'var(--rms-c-success)'}">¥ {{ fmt(d.summary.forecastProfit) }} · {{ Number(d.summary.forecastPct).toFixed(1) }}%</b></div>
           </el-card>
@@ -117,7 +117,7 @@
             <template #header><span>成本结构</span></template>
             <div v-for="(c, i) in costStructRows" :key="i" style="margin-bottom:10px">
               <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px">
-                <span>{{ c.label }}</span><span style="color:#606266"><b>¥ {{ fmt(c.value) }}</b> · {{ c.pct }}%</span>
+                <span>{{ c.label }}</span><span style="color:var(--rms-c-text-sub)"><b>¥ {{ fmt(c.value) }}</b> · {{ c.pct }}%</span>
               </div>
               <el-progress :percentage="c.pct" :color="c.color" :show-text="false" />
             </div>
@@ -129,9 +129,9 @@
             <template #header><span>月度成本趋势</span></template>
             <div class="chart-bar-area">
               <div v-for="m in d.monthlyTrend" :key="m.month" class="bar-col">
-                <div style="font-size:11px; color:#606266; height:14px">{{ Number(m.cost) > 0 ? '¥' + (Number(m.cost)/1000).toFixed(0) + 'k' : '' }}</div>
+                <div style="font-size:11px; color:var(--rms-c-text-sub); height:14px">{{ Number(m.cost) > 0 ? '¥' + (Number(m.cost)/1000).toFixed(0) + 'k' : '' }}</div>
                 <div class="bar" :style="{height: Math.max(4, Number(m.cost) / maxMonth * 140) + 'px'}"></div>
-                <div style="font-size:11px; color:#909399">{{ m.month.slice(-2) }}月</div>
+                <div style="font-size:11px; color:var(--rms-c-text-weak)">{{ m.month.slice(-2) }}月</div>
               </div>
             </div>
           </el-card>
@@ -146,13 +146,13 @@
               <el-table-column label="仪器">
                 <template #default="{row}">
                   <div style="font-weight:500">{{ row.label }}</div>
-                  <div style="font-size:11px; color:#909399">{{ row.sn }}</div>
+                  <div style="font-size:11px; color:var(--rms-c-text-weak)">{{ row.sn }}</div>
                 </template>
               </el-table-column>
               <el-table-column prop="repairs" label="维修次数" width="90" align="center" />
               <el-table-column label="合计成本" width="120" align="right">
                 <template #default="{row}">
-                  <span :style="{color: row.totalCost >= 500 ? 'var(--rms-c-danger)' : (row.totalCost >= 100 ? 'var(--rms-c-warning)' : '#606266'), fontWeight: 600}">¥ {{ fmt(row.totalCost) }}</span>
+                  <span :style="{color: row.totalCost >= 500 ? 'var(--rms-c-danger)' : (row.totalCost >= 100 ? 'var(--rms-c-warning)' : 'var(--rms-c-text-sub)'), fontWeight: 600}">¥ {{ fmt(row.totalCost) }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="占比" width="120">
@@ -191,7 +191,7 @@
           <el-timeline-item v-for="t in d.recentTasks" :key="t.id" :timestamp="fmtDate(t.createdAt)" :type="t.taskType === 'REPAIR' ? 'danger' : (t.taskType === 'PM' ? 'success' : 'primary')">
             <el-tag size="small">{{ typeLabel(t.taskType) }}</el-tag>
             {{ t.faultDesc }}
-            <span style="color:#909399; margin-left:6px">· {{ statusLabel(t.status) }}</span>
+            <span style="color:var(--rms-c-text-weak); margin-left:6px">· {{ statusLabel(t.status) }}</span>
           </el-timeline-item>
         </el-timeline>
       </el-card>
@@ -277,7 +277,7 @@ const costStructRows = computed(() => {
   const s = d.value.costStructure
   const total = Math.max(1, Number(s.totalCost))
   return [
-    { label: '配件（我方承担）', value: s.partsCost, pct: Number((Number(s.partsCost) / total * 100).toFixed(1)), color: '#1890ff' },
+    { label: '配件（我方承担）', value: s.partsCost, pct: Number((Number(s.partsCost) / total * 100).toFixed(1)), color: 'var(--rms-c-primary)' },
     { label: '工时成本', value: s.laborCost, pct: Number((Number(s.laborCost) / total * 100).toFixed(1)), color: 'var(--rms-c-success)' },
     { label: '差旅', value: s.expenseCost, pct: Number((Number(s.expenseCost) / total * 100).toFixed(1)), color: 'var(--rms-c-warning)' },
   ]
@@ -299,22 +299,22 @@ onMounted(async () => {
 </script>
 <style>
 .cost-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; }
-.cost-row.total { border-top: 2px solid #dcdfe6; margin-top: 6px; padding-top: 10px; font-size: 14px; }
+.cost-row.total { border-top: 2px solid var(--rms-c-border); margin-top: 6px; padding-top: 10px; font-size: 14px; }
 .ai-badge { background: linear-gradient(135deg, #722ed1, #1890ff) !important; color: #fff !important; border: 0 !important; }
-.chart-bar-area { display: flex; align-items: end; gap: 6px; height: 180px; padding: 10px 0; border-bottom: 1px solid #ebeef5; }
+.chart-bar-area { display: flex; align-items: end; gap: 6px; height: 180px; padding: 10px 0; border-bottom: 1px solid var(--rms-c-border); }
 .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .bar { width: 80%; background: linear-gradient(to top, #1890ff, #36cfc9); border-radius: 2px 2px 0 0; min-height: 4px; }
 .qr-grid { display: grid; gap: 12px; max-height: 65vh; overflow-y: auto; padding: 4px; }
 .qr-small  { grid-template-columns: repeat(4, 1fr); }
 .qr-medium { grid-template-columns: repeat(3, 1fr); }
 .qr-large  { grid-template-columns: repeat(2, 1fr); }
-.qr-cell { border: 1px dashed #c0c4cc; padding: 10px; display: flex; align-items: center; gap: 10px; background: #fff; }
+.qr-cell { border: 1px dashed var(--rms-c-text-placeholder); padding: 10px; display: flex; align-items: center; gap: 10px; background: var(--rms-c-bg-card); }
 .qr-cell img { width: 80px; height: 80px; flex: 0 0 auto; }
 .qr-medium .qr-cell img { width: 100px; height: 100px; }
 .qr-large  .qr-cell img { width: 130px; height: 130px; }
 .qr-meta { flex: 1; min-width: 0; overflow: hidden; }
 .qr-brand { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
-.qr-sub { font-size: 11px; color: #909399; margin-bottom: 2px; }
+.qr-sub { font-size: 11px; color: var(--rms-c-text-weak); margin-bottom: 2px; }
 .qr-code { font-family: monospace; font-size: 12px; color: #000; margin-bottom: 2px; }
-.qr-owner { font-size: 11px; color: #909399; }
+.qr-owner { font-size: 11px; color: var(--rms-c-text-weak); }
 </style>

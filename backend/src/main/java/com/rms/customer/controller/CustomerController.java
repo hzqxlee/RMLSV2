@@ -92,7 +92,9 @@ public class CustomerController {
         if (old == null || !id.equals(old.getCustomerId()))
             throw com.rms.common.BizException.of(404, "站点不存在");
         Long refCount = instrumentMapper.selectCount(
-                new LambdaQueryWrapper<Instrument>().eq(Instrument::getSiteId, siteId));
+                new LambdaQueryWrapper<Instrument>()
+                        .eq(Instrument::getSiteId, siteId)
+                        .eq(Instrument::getStatus, 1));
         if (refCount != null && refCount > 0)
             throw com.rms.common.BizException.of(400, "仍有 " + refCount + " 台仪器挂在该站点，请先移出或改挂其他站点");
         customerSiteMapper.deleteById(siteId);

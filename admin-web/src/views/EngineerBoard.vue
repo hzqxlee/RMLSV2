@@ -21,14 +21,14 @@
               <el-table-column label="客户/仪器" min-width="180">
                 <template #default="{row}">
                   <div style="font-weight:500">{{ row.customerShortName || row.customerName || '—' }}</div>
-                  <div style="font-size:12px; color:#909399">{{ row.brand }} {{ row.model }}</div>
+                  <div style="font-size:12px; color:var(--rms-c-text-weak)">{{ row.brand }} {{ row.model }}</div>
                 </template>
               </el-table-column>
               <el-table-column prop="faultDesc" label="描述" show-overflow-tooltip />
               <el-table-column label="SLA" width="110">
                 <template #default="{row}">
                   <span v-if="row.slaArriveDeadline" :class="slaClass(row.slaArriveDeadline)">{{ fmtSla(row.slaArriveDeadline) }}</span>
-                  <span v-else style="color:#c0c4cc">—</span>
+                  <span v-else style="color:var(--rms-c-text-placeholder)">—</span>
                 </template>
               </el-table-column>
             </el-table>
@@ -40,7 +40,7 @@
             <el-empty v-if="recentDone.length === 0" description="暂无已完成" :image-size="60" />
             <div v-else class="list-box">
               <div v-for="t in recentDone" :key="t.id" class="list-item" @click="$router.push(`/tasks/${t.id}`)">
-                <div class="list-line"><span class="list-title">{{ t.taskNo }}</span><el-tag size="small" :type="typeTag(t.taskType)">{{ typeLabel(t.taskType) }}</el-tag><span style="margin-left:auto; font-size:11px; color:#909399">{{ fmtFinished(t.finishedAt) }}</span></div>
+                <div class="list-line"><span class="list-title">{{ t.taskNo }}</span><el-tag size="small" :type="typeTag(t.taskType)">{{ typeLabel(t.taskType) }}</el-tag><span style="margin-left:auto; font-size:11px; color:var(--rms-c-text-weak)">{{ fmtFinished(t.finishedAt) }}</span></div>
                 <div class="list-sub">{{ t.customerShortName || t.customerName || '—' }} · {{ t.brand }} {{ t.model }}</div>
               </div>
             </div>
@@ -269,7 +269,7 @@ async function rejectExpense(e) {
 <style scoped>
 .sla-overdue { color: var(--rms-c-danger); font-weight: 500; }
 .sla-urgent { color: var(--rms-c-warning); font-weight: 500; }
-.sla-normal { color: #606266; }
+.sla-normal { color: var(--rms-c-text-sub); }
 .list-box { max-height: 420px; overflow-y: auto; }
 .list-item {
   padding: 10px 4px;
@@ -277,7 +277,7 @@ async function rejectExpense(e) {
   cursor: pointer;
 }
 .list-item:last-child { border-bottom: 0; }
-.list-item:hover { background: #f0f9ff; }
+.list-item:hover { background: var(--rms-c-active-bg); }
 .list-line {
   display: flex; align-items: center; gap: 8px;
   font-size: var(--rms-font-base); color: var(--rms-c-text);

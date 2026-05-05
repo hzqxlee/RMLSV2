@@ -31,7 +31,7 @@
           <el-card shadow="never" style="margin-bottom:16px">
             <template #header>
               <span style="font-weight:500">我方（乙方）公司信息</span>
-              <span style="margin-left:8px; font-size:12px; color:#909399">合同 Word 初稿里的乙方信息来源</span>
+              <span style="margin-left:8px; font-size:12px; color:var(--rms-c-text-weak)">合同 Word 初稿里的乙方信息来源</span>
               <el-button size="small" type="primary" style="float:right" :loading="savingParty" @click="savePartyB">保存</el-button>
             </template>
             <el-form :model="partyB" label-width="130px" style="max-width:700px">
@@ -48,7 +48,7 @@
           <el-card shadow="never">
             <template #header>
               <span style="font-weight:500">合同模板</span>
-              <span style="margin-left:8px; font-size:12px; color:#909399">内置模板只读，可新增或禁用自定义模板</span>
+              <span style="margin-left:8px; font-size:12px; color:var(--rms-c-text-weak)">内置模板只读，可新增或禁用自定义模板</span>
               <el-button size="small" type="primary" style="float:right" @click="openTemplateDialog()"><el-icon><Plus /></el-icon>新增模板</el-button>
             </template>
             <el-table :data="templates" size="small">

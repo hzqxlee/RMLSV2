@@ -27,8 +27,8 @@
         <el-table-column label="在保 / 过保" width="120" align="center">
           <template #default="{row}">
             <span style="color:var(--rms-c-success)">{{ row.inWarrantyCount || 0 }}</span>
-            <span style="margin: 0 4px; color:#c0c4cc">/</span>
-            <span :style="{color: row.overdueCount > 0 ? 'var(--rms-c-warning)' : '#909399'}">{{ row.overdueCount || 0 }}</span>
+            <span style="margin: 0 4px; color:var(--rms-c-text-placeholder)">/</span>
+            <span :style="{color: row.overdueCount > 0 ? 'var(--rms-c-warning)' : 'var(--rms-c-text-weak)'}">{{ row.overdueCount || 0 }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="80">
@@ -58,7 +58,7 @@
                 <template #default="{ item }">
                   <div style="line-height:1.4; padding:4px 0">
                     <div style="font-weight:500">{{ item.name }}</div>
-                    <div style="font-size:12px; color:#909399">
+                    <div style="font-size:12px; color:var(--rms-c-text-weak)">
                       <span v-if="item.creditCode">{{ item.creditCode }}</span>
                       <span v-if="item.regLocation" style="margin-left:8px">· {{ item.regLocation }}</span>
                     </div>

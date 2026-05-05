@@ -1,6 +1,7 @@
 package com.rms.contract.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -19,8 +20,8 @@ public class ContractInstrument {
     private String serialNo;
     private Integer inspectionFreq;
     private String inspectionReq;
-    private Integer inspection2Freq;
-    private String inspection2Req;
+    @TableField("inspection_2_freq") private Integer inspection2Freq;
+    @TableField("inspection_2_req") private String inspection2Req;
     private Integer pmFreq;
     private String pmReq;
     private String partsPolicy;

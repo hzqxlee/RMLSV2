@@ -44,7 +44,7 @@
           </el-table>
         </el-tab-pane>
         <el-tab-pane label="仪器清单" name="inst">
-          <div class="page-toolbar">
+          <div class="page-toolbar customer-instruments-toolbar">
             <div class="spacer"></div>
             <el-button size="small" :loading="exporting" @click="doExport"><el-icon><Download /></el-icon>导出Excel</el-button>
             <el-button v-if="auth.canManage" size="small" type="success" @click="importVisible = true"><el-icon><Upload /></el-icon>导入Excel</el-button>
@@ -52,7 +52,7 @@
               <el-icon><Plus /></el-icon>新增仪器
             </el-button>
           </div>
-          <el-table :data="instruments" size="small">
+          <el-table :data="instruments" size="small" class="customer-instruments-table">
             <el-table-column prop="qrCode" label="二维码" width="140" />
             <el-table-column label="品牌/型号">
               <template #default="{row}">{{ row.brand }} {{ row.model }}</template>
@@ -66,17 +66,29 @@
                   <el-button size="small" link type="primary" @click="$router.push(`/contracts/${coverageOf(row).contractId}`)" style="margin-left:6px">
                     {{ coverageOf(row).contractNo }}
                   </el-button>
-                  <div v-if="coverageOf(row).hint" style="font-size:11px; color:#909399">{{ coverageOf(row).hint }}</div>
+                  <div v-if="coverageOf(row).hint" style="font-size:11px; color:var(--rms-c-text-weak)">{{ coverageOf(row).hint }}</div>
                 </template>
                 <el-tag v-else size="small" :type="coverageOf(row).tag">{{ coverageOf(row).label }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="170">
+            <el-table-column
+              label="操作"
+              width="170"
+              align="right"
+              header-align="right"
+              class-name="customer-instrument-actions-column"
+              header-class-name="customer-instrument-actions-header"
+            >
               <template #default="{row}">
-                <el-button size="small" link type="primary" @click="$router.push(`/instruments/${row.id}`)">详情</el-button>
-                <el-button v-if="auth.canManage" size="small" link type="warning" @click="openRepair(row)">
-                  <el-icon><Phone /></el-icon>报修
-                </el-button>
+                <div class="customer-instrument-actions">
+                  <el-button size="small" link type="primary" @click="$router.push(`/instruments/${row.id}`)">详情</el-button>
+                  <el-button v-if="auth.canManage" size="small" link type="warning" @click="openRepair(row)">
+                    <el-icon><Phone /></el-icon>报修
+                  </el-button>
+                  <el-button v-if="auth.canManage" size="small" link type="danger" @click="removeInstrument(row)">
+                    <el-icon><Delete /></el-icon>删除
+                  </el-button>
+                </div>
               </template>
             </el-table-column>
           </el-table>
@@ -143,7 +155,7 @@
                 <el-option v-for="t in filteredTemplates" :key="t.id" :value="t.id" :label="t.name">
                   <div style="line-height:1.3">
                     <div style="font-weight:500">{{ t.name }}</div>
-                    <div style="font-size:12px; color:#909399">{{ t.description }}</div>
+                    <div style="font-size:12px; color:var(--rms-c-text-weak)">{{ t.description }}</div>
                   </div>
                 </el-option>
               </el-select>
@@ -177,7 +189,7 @@
               <el-select v-model="form.warrantyMonths" placeholder="请选择" style="width:100%">
                 <el-option v-for="m in WARRANTY_MONTHS_OPTIONS" :key="m" :value="m" :label="m + ' 个月'" />
               </el-select>
-              <div style="font-size:12px; color:#909399; margin-top:4px">
+              <div style="font-size:12px; color:var(--rms-c-text-weak); margin-top:4px">
                 维修完工后的免费保修期限
               </div>
             </el-form-item>
@@ -271,7 +283,7 @@
         </el-form-item>
         <el-form-item v-if="repairCoverage" label="覆盖状态">
           <div class="coverage-hint"
-            :style="{background: repairCoverage.covered ? '#f0f9ff' : '#fef0f0', color: repairCoverage.covered ? '#1890ff' : 'var(--rms-c-danger)'}">
+            :style="{background: repairCoverage.covered ? 'var(--rms-c-active-bg)' : 'var(--rms-c-bg-red)', color: repairCoverage.covered ? 'var(--rms-c-primary)' : 'var(--rms-c-danger)'}">
             <el-tag size="small" :type="repairCoverage.type === 'AMC' ? 'success' : (repairCoverage.type === 'WARRANTY' ? 'warning' : 'info')" style="margin-right:6px">
               {{ repairCoverage.type === 'AMC' ? 'AMC 合同内' : (repairCoverage.type === 'WARRANTY' ? '维修质保期内' : '无覆盖') }}
             </el-tag>
@@ -293,7 +305,7 @@
             <el-radio :value="1" :disabled="!repairCoverage?.covered">合同内免费</el-radio>
             <el-radio :value="0">客户自费</el-radio>
           </el-radio-group>
-          <div v-if="!repairCoverage?.covered" style="font-size:12px; color:#909399; margin-top:4px">
+          <div v-if="!repairCoverage?.covered" style="font-size:12px; color:var(--rms-c-text-weak); margin-top:4px">
             未覆盖的仪器默认客户自费；如需转合同内，请先在本页「合同」tab 新建维修合同
           </div>
         </el-form-item>
@@ -336,7 +348,7 @@
     <el-dialog v-model="importVisible" title="导入仪器" width="520px">
       <div style="margin-bottom:16px">
         <el-button size="small" @click="downloadTemplate"><el-icon><Download /></el-icon>下载导入模板</el-button>
-        <span style="font-size:12px; color:#909399; margin-left:8px">请按模板格式填写后上传，客户将自动设为当前客户</span>
+        <span style="font-size:12px; color:var(--rms-c-text-weak); margin-left:8px">请按模板格式填写后上传，客户将自动设为当前客户</span>
       </div>
       <el-upload
         :action="importUrl"
@@ -351,7 +363,7 @@
         accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         drag
       >
-        <el-icon style="font-size:40px; color:#c0c4cc"><UploadFilled /></el-icon>
+        <el-icon style="font-size:40px; color:var(--rms-c-text-placeholder)"><UploadFilled /></el-icon>
         <div style="margin-top:8px">拖拽 .xlsx 文件到此处，或<em>点击上传</em></div>
       </el-upload>
       <div v-if="importResult" style="margin-top:16px">
@@ -360,7 +372,7 @@
         <el-alert v-else type="warning" :closable="false"
           :title="'成功 ' + importResult.successCount + ' 条，失败 ' + importResult.errorCount + ' 条'">
           <div style="max-height:200px; overflow-y:auto; font-size:12px; margin-top:8px">
-            <div v-for="e in importResult.errors" :key="e.rowNumber" style="color:#e6a23c; margin-bottom:4px">
+            <div v-for="e in importResult.errors" :key="e.rowNumber" style="color:var(--rms-c-warning); margin-bottom:4px">
               {{ e.message }}
             </div>
           </div>
@@ -493,6 +505,28 @@ async function submitInstrument() {
   } finally { instSubmitting.value = false }
 }
 
+function instrumentName(row) {
+  return `${row.brand || ''} ${row.model || ''}`.trim() || row.serialNo || row.qrCode || '该仪器'
+}
+
+async function removeInstrument(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除 ${instrumentName(row)} 吗？删除后该仪器将从清单中隐藏，历史任务记录会保留。`,
+      '删除仪器',
+      {
+        type: 'warning',
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+        confirmButtonClass: 'el-button--danger',
+      }
+    )
+  } catch (_) { return }
+  await http.delete(`/instruments/${row.id}`)
+  ElMessage.success('仪器已删除')
+  await loadInstruments()
+}
+
 // ── 导入导出 Excel ────────────────────────────────────────
 const exporting = ref(false)
 const importVisible = ref(false)
@@ -529,7 +563,7 @@ function beforeImport(file) {
   return true
 }
 
-function onImportSuccess(res) {
+async function onImportSuccess(res) {
   // el-upload on-success receives raw JSON, not unwrapped by http.js
   if (res.code !== 0) {
     ElMessage.error(res.msg || '导入失败'); return
@@ -537,8 +571,10 @@ function onImportSuccess(res) {
   importResult.value = res.data
   if (res.data.errorCount === 0) {
     ElMessage.success(`成功导入 ${res.data.successCount} 条仪器`)
-    loadInstruments()
+  } else if (res.data.successCount > 0) {
+    ElMessage.warning(`成功 ${res.data.successCount} 条，失败 ${res.data.errorCount} 条`)
   }
+  await loadInstruments()
 }
 
 function onImportError(err) {
@@ -751,5 +787,38 @@ async function submitRepair() {
   font-size: 12px;
   padding: 6px 10px;
   border-radius: 4px;
+}
+
+.customer-instruments-toolbar {
+  justify-content: flex-end;
+}
+
+.customer-instruments-toolbar .spacer {
+  flex: 1;
+}
+
+.customer-instrument-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+
+.customer-instrument-actions :deep(.el-button) {
+  margin-left: 0;
+}
+
+.customer-instrument-actions :deep(.el-button.is-link) {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+:deep(.customer-instrument-actions-column .cell),
+:deep(.customer-instrument-actions-header .cell) {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 0 !important;
+  padding-left: 4px !important;
 }
 </style>

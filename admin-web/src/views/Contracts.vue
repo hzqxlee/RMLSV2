@@ -84,7 +84,7 @@
                 <el-option v-for="t in filteredTemplates" :key="t.id" :value="t.id" :label="t.name">
                   <div style="line-height:1.3">
                     <div style="font-weight:500">{{ t.name }}</div>
-                    <div style="font-size:12px; color:#909399">{{ t.description }}</div>
+                    <div style="font-size:12px; color:var(--rms-c-text-weak)">{{ t.description }}</div>
                   </div>
                 </el-option>
               </el-select>
@@ -118,7 +118,7 @@
               <el-select v-model="form.warrantyMonths" placeholder="请选择" style="width:100%">
                 <el-option v-for="m in WARRANTY_MONTHS_OPTIONS" :key="m" :value="m" :label="m + ' 个月'" />
               </el-select>
-              <div style="font-size:12px; color:#909399; margin-top:4px">
+              <div style="font-size:12px; color:var(--rms-c-text-weak); margin-top:4px">
                 本合同维修完工后的免费保修期限，此期内同仪器再次故障可走 AI 报修免费处理
               </div>
             </el-form-item>

@@ -85,7 +85,7 @@ case "$TARGET" in
 esac
 case "$TARGET" in
   front|all)
-    $SSH 'cd /home/ubuntu/rmsv2/admin-web && npm install --no-audit --no-fund --loglevel=error && npm run build'
+    $SSH 'cd /home/ubuntu/rmsv2/admin-web && npm install --no-audit --no-fund --loglevel=error && npm run build && sudo systemctl reload nginx'
     ;;
 esac
 case "$TARGET" in

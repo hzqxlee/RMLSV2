@@ -20,7 +20,7 @@
             <el-table-column label="名称" min-width="220">
               <template #default="{row}">
                 <div style="font-weight:500">{{ row.parts.name }}</div>
-                <div style="font-size:12px; color:#909399">{{ row.parts.brand }} · {{ row.parts.category }}</div>
+                <div style="font-size:12px; color:var(--rms-c-text-weak)">{{ row.parts.brand }} · {{ row.parts.category }}</div>
               </template>
             </el-table-column>
             <el-table-column label="库存" width="110" align="center">
@@ -59,7 +59,7 @@
             <el-table-column label="配件" min-width="200">
               <template #default="{row}">
                 <div>{{ partsName(row.itemId) }}</div>
-                <div style="font-size:12px; color:#909399">#{{ row.itemId }}</div>
+                <div style="font-size:12px; color:var(--rms-c-text-weak)">#{{ row.itemId }}</div>
               </template>
             </el-table-column>
             <el-table-column prop="qty" label="数量" width="80" align="right" />
@@ -76,7 +76,7 @@
               <template #default="{row}">
                 <el-tag size="small" v-if="row.costOwner === 'CONTRACT'" type="success">合同承担</el-tag>
                 <el-tag size="small" v-else-if="row.costOwner === 'CUSTOMER'" type="warning">客户自付</el-tag>
-                <span v-else style="color:#c0c4cc">—</span>
+                <span v-else style="color:var(--rms-c-text-placeholder)">—</span>
               </template>
             </el-table-column>
             <el-table-column prop="operatorName" label="操作人" width="100" />
@@ -129,7 +129,7 @@
         </el-form-item>
         <el-form-item label="数量" prop="qty">
           <el-input-number v-model="outForm.qty" :min="0.01" :precision="2" :step="1" style="width:100%" />
-          <div v-if="selectedOutStock != null" style="font-size:12px; color:#909399; margin-top:4px">
+          <div v-if="selectedOutStock != null" style="font-size:12px; color:var(--rms-c-text-weak); margin-top:4px">
             当前库存：{{ selectedOutStock }}
           </div>
         </el-form-item>

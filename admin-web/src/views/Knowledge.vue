@@ -32,7 +32,7 @@
         <el-table-column label="精选" width="70" align="center">
           <template #default="{row}">
             <span v-if="row.isFeatured === 1" style="color:var(--rms-c-danger); font-size:16px">★</span>
-            <span v-else style="color:#e4e7ed">☆</span>
+            <span v-else style="color:var(--rms-c-text-placeholder)">☆</span>
           </template>
         </el-table-column>
         <el-table-column label="质量" width="80" align="center">
@@ -51,9 +51,9 @@
           <el-descriptions-item label="质量分">{{ current.qualityScore }}</el-descriptions-item>
         </el-descriptions>
         <h4>摘要</h4>
-        <div style="background:#f5f7fa; padding:12px; border-radius:4px">{{ current.summary }}</div>
+        <div style="background:var(--rms-c-bg); padding:12px; border-radius:4px">{{ current.summary }}</div>
         <h4>正文</h4>
-        <div style="white-space:pre-wrap; padding:12px; background:#fff; border:1px solid #ebeef5; border-radius:4px">{{ current.content || '（无正文）' }}</div>
+        <div style="white-space:pre-wrap; padding:12px; background:var(--rms-c-bg-card); border:1px solid var(--rms-c-border); border-radius:4px">{{ current.content || '（无正文）' }}</div>
       </div>
     </el-drawer>
   </div>

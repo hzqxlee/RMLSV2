@@ -162,14 +162,18 @@ public class EnterpriseController {
     // ── private ───────────────────────────────────────────
 
     private Map<String, Object> callTianyancha(String keyword) {
-        String url = baseUrl + "/services/open/ic/baseinfo/normal?keyword="
-                + URLEncoder.encode(keyword, StandardCharsets.UTF_8);
+        String url = baseUrl + "/services/open/ic/baseinfo/normal";
         HttpHeaders headers = new HttpHeaders();
         headers.set("Authorization", token);
         HttpEntity<Void> req = new HttpEntity<>(headers);
         try {
+            // 使用 UriComponentsBuilder 正确处理中文编码
+            org.springframework.web.util.UriComponentsBuilder builder =
+                    org.springframework.web.util.UriComponentsBuilder.fromHttpUrl(url)
+                            .queryParam("keyword", keyword);
+            java.net.URI uri = builder.build().encode().toUri();
             @SuppressWarnings("unchecked")
-            Map<String, Object> resp = restTemplate.exchange(url, HttpMethod.GET, req, Map.class).getBody();
+            Map<String, Object> resp = restTemplate.exchange(uri, HttpMethod.GET, req, Map.class).getBody();
             return resp;
         } catch (Exception e) {
             log.warn("tianyancha call failed: {}", e.getMessage());
