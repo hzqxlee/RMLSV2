@@ -105,24 +105,27 @@ public class ContractLedgerService {
         // Aggregate costs
         BigDecimal labor = BigDecimal.ZERO, partsBear = BigDecimal.ZERO,
                 partsBillable = BigDecimal.ZERO, expense = BigDecimal.ZERO,
-                total = BigDecimal.ZERO, rev = nz(c.getAmount());
+                total = BigDecimal.ZERO;
         for (TaskCostSummary s : costMap.values()) {
             labor = labor.add(nz(s.getLaborCost()));
             partsBear = partsBear.add(nz(s.getPartsCostBear()));
             partsBillable = partsBillable.add(nz(s.getPartsCostBillable()));
             expense = expense.add(nz(s.getExpenseCost()));
             total = total.add(nz(s.getTotalCost()));
-            rev = rev.add(nz(s.getRevenue()));
         }
         vo.setLaborCost(labor);
         vo.setPartsCostBear(partsBear);
         vo.setPartsCostBillable(partsBillable);
         vo.setExpenseCost(expense);
         vo.setTotalCost(total);
-        vo.setRevenue(rev);
-        vo.setGrossProfit(rev.subtract(total));
-        vo.setCostRatio(c.getAmount() != null && c.getAmount().compareTo(BigDecimal.ZERO) > 0
-                ? total.divide(c.getAmount(), 4, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100))
+
+        // Revenue calculation: contract amount + additional billable parts
+        BigDecimal contractAmount = nz(c.getAmount());
+        BigDecimal revenue = contractAmount.add(partsBillable);
+        vo.setRevenue(revenue);
+        vo.setGrossProfit(revenue.subtract(total));
+        vo.setCostRatio(contractAmount.compareTo(BigDecimal.ZERO) > 0
+                ? total.divide(contractAmount, 4, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100))
                 : BigDecimal.ZERO);
 
         vo.setByInstrument(buildByInstrument(tasks, costMap));
