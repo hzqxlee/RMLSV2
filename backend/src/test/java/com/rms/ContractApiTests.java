@@ -1,6 +1,8 @@
 package com.rms;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rms.plan.entity.ServicePlan;
 import com.rms.plan.mapper.ServicePlanMapper;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -24,6 +29,9 @@ class ContractApiTests {
 
     @Autowired
     ServicePlanMapper servicePlanMapper;
+
+    @Autowired
+    ObjectMapper objectMapper;
 
     @Test
     void listContracts_returnsSeeded() throws Exception {
@@ -44,6 +52,32 @@ class ContractApiTests {
         mvc.perform(get("/contracts").param("status", "ACTIVE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.total").value(org.hamcrest.Matchers.greaterThanOrEqualTo(5)));
+    }
+
+    @Test
+    void ledgerForSeededAmc_preservesFullContractAmount() throws Exception {
+        mvc.perform(get("/contracts/1/ledger"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.contractNo").value("HT202604-0012"))
+                .andExpect(jsonPath("$.data.contractAmount").value(480000.0))
+                .andExpect(jsonPath("$.data.totalCost").value(385.0))
+                .andExpect(jsonPath("$.data.revenue").value(480000.0))
+                .andExpect(jsonPath("$.data.grossProfit").value(479615.0))
+                .andExpect(jsonPath("$.data.monthlyTrend[0].month").value("2026-01"));
+    }
+
+    @Test
+    void amcMonthlyTrend_startsAtContractStartMonth() throws Exception {
+        String resp = mvc.perform(get("/amc-customers/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        JsonNode data = objectMapper.readTree(resp).path("data");
+        assertEquals(
+                data.path("contract").path("startDate").asText().substring(0, 7),
+                data.path("monthlyTrend").get(0).path("month").asText());
     }
 
     @Test

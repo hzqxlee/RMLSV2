@@ -19,10 +19,11 @@
 - **移动端字段已对齐后端**：诊断用 `finalCause/recurrenceRisk`，验收用 `customerSignerName/customerSignerPhone`；工程师费用列表不再从前端传 `engineerId`，由后端按当前账号隔离。
 - **任务状态已按 11 状态同步**：移动端状态常量补齐 `EN_ROUTE`、`QUOTING`。
 - **Flyway 已兼容 H2/MySQL**：`V19`-`V23` 移除了 `ADD COLUMN IF NOT EXISTS`、`CREATE INDEX IF NOT EXISTS`、`DATEADD` 等不兼容写法。
+- **合同台账金额回归已加测试**：`HT202604-0012` 的 `/contracts/1/ledger` 必须返回 `contractAmount=480000.00`，并把包年合同金额计入收入/毛利，避免 48 万被误看成 480。
 
 已验证：
 
-- Backend：`backend/.\mvnw.cmd test` 通过，65 tests。
+- Backend：`backend/.\mvnw.cmd test` 通过，66 tests。
 - Admin Web：`admin-web/npm run build` 通过；`admin-web/npm test` 通过，2 tests。
 - AI Service：全局 `pytest` 不在 PATH，系统 Python 缺 pytest；使用 `ai-service/.venv/Scripts/python.exe -m pytest` 通过，2 passed / 3 skipped。
 - Mobile：本机 `mobile/node_modules` 和 `.bin/uni.cmd` 不存在，无法本地构建；代码层字段和接口已按后端约束修正。

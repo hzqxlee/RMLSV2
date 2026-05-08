@@ -26,6 +26,7 @@ import com.rms.cost.entity.TaskTimesheet;
 import com.rms.cost.mapper.TimesheetMapper;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -47,7 +48,7 @@ public class ServiceTaskService {
 
     private static final AtomicLong SEQ = new AtomicLong(100);
 
-    public PageResult<TaskListVO> page(String status, String type, String keyword, Long customerId, Long engineerId, Long instrumentId, int page, int size) {
+    public PageResult<TaskListVO> page(String status, String type, String keyword, Long customerId, Long engineerId, Long instrumentId, LocalDate from, LocalDate to, int page, int size) {
         LambdaQueryWrapper<ServiceTask> qw = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(status)) qw.eq(ServiceTask::getStatus, status);
         if (StringUtils.hasText(type)) qw.eq(ServiceTask::getTaskType, type);
@@ -62,6 +63,7 @@ public class ServiceTaskService {
         if (StringUtils.hasText(keyword)) {
             qw.and(w -> w.like(ServiceTask::getTaskNo, keyword).or().like(ServiceTask::getFaultDesc, keyword));
         }
+        if (from != null || to != null) applyCalendarRange(qw, from, to);
         qw.orderByDesc(ServiceTask::getId);
 
         Page<ServiceTask> p = new Page<>(page, size);
@@ -69,6 +71,18 @@ public class ServiceTaskService {
 
         List<TaskListVO> list = toVOList(result.getRecords());
         return PageResult.of(result.getTotal(), list);
+    }
+
+    private void applyCalendarRange(LambdaQueryWrapper<ServiceTask> qw, LocalDate from, LocalDate to) {
+        LocalDateTime start = (from == null ? LocalDate.of(1970, 1, 1) : from).atStartOfDay();
+        LocalDateTime endExclusive = (to == null ? LocalDate.of(2999, 12, 31) : to.plusDays(1)).atStartOfDay();
+        qw.and(w -> w
+                .and(x -> x.isNotNull(ServiceTask::getExpectedArriveAt)
+                        .ge(ServiceTask::getExpectedArriveAt, start)
+                        .lt(ServiceTask::getExpectedArriveAt, endExclusive))
+                .or(x -> x.isNull(ServiceTask::getExpectedArriveAt)
+                        .ge(ServiceTask::getCreatedAt, start)
+                        .lt(ServiceTask::getCreatedAt, endExclusive)));
     }
 
     public Map<String, List<TaskListVO>> kanban() {

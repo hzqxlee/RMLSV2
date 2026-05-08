@@ -125,7 +125,18 @@
             <el-collapse>
               <el-collapse-item v-for="r in reports" :key="r.id" :title="`v${r.version} · ${r.title} · ${fmt(r.generatedAt)}`" :name="r.id">
                 <pre style="white-space:pre-wrap; background: var(--rms-c-bg); padding:12px; border-radius:4px">{{ r.contentMd }}</pre>
-                <div style="color:var(--rms-c-text-weak); font-size:12px">{{ r.tokens }} tokens · {{ r.latencyMs }}ms</div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px">
+                  <div style="color:var(--rms-c-text-weak); font-size:12px">
+                    {{ r.tokens }} tokens · {{ r.latencyMs }}ms
+                    <span v-if="r.editedAt"> · 已编辑 {{ fmt(r.editedAt) }}</span>
+                    <span v-if="r.sentAt"> · 已发送 {{ fmt(r.sentAt) }}</span>
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center">
+                    <el-button size="small" @click="openReportEdit(r)"><el-icon><Edit /></el-icon>编辑</el-button>
+                    <el-button size="small" @click="downloadReportDocx(r)"><el-icon><Document /></el-icon>下载Word</el-button>
+                    <el-button v-if="canMarkReportSent" size="small" type="success" :disabled="!!r.sentAt" @click="markReportSent(r)">标记已发送</el-button>
+                  </div>
+                </div>
               </el-collapse-item>
             </el-collapse>
           </el-card>
@@ -167,6 +178,23 @@
               </div>
               <div style="color:var(--rms-c-text-weak); font-size:12px; margin-top:10px">预计工时 {{ diagnosis.estimatedHours }}h · {{ diagnosis.tokens }} tokens · {{ diagnosis.latencyMs }}ms</div>
             </div>
+          </el-card>
+
+          <!-- 相关知识库 -->
+          <el-card style="margin-top:16px">
+            <template #header><span><el-icon><Search /></el-icon> 相关知识库</span></template>
+            <div v-if="knowledgeHits.length">
+              <div v-for="k in knowledgeHits" :key="k.id" class="knowledge-hit">
+                <div class="knowledge-title">
+                  <el-tag size="small" :type="knowledgeTypeTag(k.docType)">{{ knowledgeTypeLabel(k.docType) }}</el-tag>
+                  <b>{{ k.title }}</b>
+                  <span class="knowledge-score">{{ k.score }}</span>
+                </div>
+                <div class="knowledge-meta">{{ k.brand || '通用' }} {{ k.model || '' }} · {{ k.reason }}</div>
+                <div v-if="k.summary" class="knowledge-summary">{{ k.summary }}</div>
+              </div>
+            </div>
+            <el-empty v-else description="暂无匹配资料" :image-size="40" />
           </el-card>
 
           <!-- 诊断记录 -->
@@ -263,6 +291,21 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="reportEditDlg" title="编辑服务报告" width="760px">
+      <el-form label-width="70px">
+        <el-form-item label="标题">
+          <el-input v-model="reportEditForm.title" />
+        </el-form-item>
+        <el-form-item label="正文">
+          <el-input v-model="reportEditForm.contentMd" type="textarea" :rows="18" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="reportEditDlg = false">取消</el-button>
+        <el-button type="primary" :loading="reportEditSaving" @click="saveReportEdit">保存</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="editDlg" title="编辑报修" width="560px">
       <el-form :model="editForm" label-width="90px">
         <el-form-item label="故障描述">
@@ -337,18 +380,21 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Check, Cpu, Document, Edit, LocationInformation, Memo, Money, Plus, Position, Search, Tickets, VideoPlay, VideoPause } from '@element-plus/icons-vue'
-import http from '../api/http'
+import http, { httpGetBlob } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { taskTypeLabel, taskStatusLabel } from '../constants/status'
 
 const route = useRoute()
 const auth = useAuthStore()
 const task = ref(null); const cost = ref(null); const reports = ref([]); const engineers = ref([])
+const knowledgeHits = ref([])
 const loading = ref(false); const dispatchDlg = ref(false); const pickEngineer = ref(null)
 const diagnosis = ref(null); const aiLoading = ref(false); const reportLoading = ref(false)
 const addExpenseDlg = ref(false); const expense = reactive({ expenseType: 'TOLL', amount: '0', remark: '' })
 const worklogs = ref([]); const addWorklogDlg = ref(false); const worklogForm = reactive({ logType: 'TEXT', content: '' })
 const diagnosisRecord = ref(null); const quotation = ref(null); const acceptance = ref(null)
+const reportEditDlg = ref(false); const reportEditSaving = ref(false); const reportEditing = ref(null)
+const reportEditForm = reactive({ title: '', contentMd: '' })
 const editDlg = ref(false); const editSaving = ref(false)
 const editForm = reactive({ faultDesc: '', priority: 'NORMAL', isFree: 0, contractId: null, expectedArriveAt: '', remark: '' })
 const partsDlg = ref(false); const partsSaving = ref(false); const partsList = ref([])
@@ -421,6 +467,7 @@ async function submitParts() {
 }
 
 const hasRole = r => (auth.user?.roles || []).includes(r)
+const canMarkReportSent = computed(() => hasRole('BOSS') || hasRole('STAFF'))
 const canEdit = computed(() => {
   if (!task.value) return false
   if (!['NEW', 'DISPATCHED'].includes(task.value.status)) return false
@@ -457,6 +504,8 @@ async function submitEdit() {
 
 const typeLabel = taskTypeLabel
 const statusLabel = taskStatusLabel
+const knowledgeTypeLabel = t => ({ MANUAL: '手册', CASE: '案例', EXPERT: '经验', SOP: 'SOP' }[t] || t)
+const knowledgeTypeTag = t => ({ MANUAL: '', CASE: 'warning', EXPERT: 'danger', SOP: 'success' }[t] || '')
 const sourceLabel = s => ({ CUSTOMER: '客户来电', QR: '扫码自助', PLAN: '计划自动', STAFF: '后勤录入', PROACTIVE: '工程师发现' }[s] || s)
 const fmt = iso => iso ? new Date(iso).toLocaleString('zh-CN') : ''
 const NEXT_MAP = {
@@ -479,6 +528,7 @@ const load = async () => {
     engineers.value = await http.get('/engineers')
     try { cost.value = await http.get(`/cost/task/${id}`) } catch (e) { cost.value = null }
     try { reports.value = await http.get(`/reports/task/${id}`) } catch (e) { reports.value = [] }
+    try { knowledgeHits.value = await http.get('/knowledge/search', { params: { taskId: id, limit: 5 } }) } catch (e) { knowledgeHits.value = [] }
     try { worklogs.value = await http.get(`/tasks/${id}/worklogs`) } catch (e) { worklogs.value = [] }
     try { diagnosisRecord.value = await http.get(`/tasks/${id}/diagnosis`) } catch (e) { diagnosisRecord.value = null }
     try { quotation.value = await http.get(`/tasks/${id}/quotation`) } catch (e) { quotation.value = null }
@@ -523,8 +573,56 @@ const genReport = async () => {
   reportLoading.value = true
   try {
     await http.post(`/reports/task/${task.value.id}/generate`)
-    ElMessage.success('AI 报告生成中…'); load()
+    ElMessage.success(knowledgeHits.value.length ? 'AI 报告已生成，并已引用知识库' : 'AI 报告已生成'); load()
   } catch (e) { ElMessage.error('报告生成失败') } finally { reportLoading.value = false }
+}
+const openReportEdit = (report) => {
+  reportEditing.value = report
+  reportEditForm.title = report.title || ''
+  reportEditForm.contentMd = report.contentMd || ''
+  reportEditDlg.value = true
+}
+const saveReportEdit = async () => {
+  if (!reportEditForm.title.trim()) { ElMessage.warning('请输入报告标题'); return }
+  if (!reportEditForm.contentMd.trim()) { ElMessage.warning('请输入报告正文'); return }
+  reportEditSaving.value = true
+  try {
+    await http.put(`/reports/${reportEditing.value.id}`, {
+      title: reportEditForm.title.trim(),
+      contentMd: reportEditForm.contentMd,
+    })
+    ElMessage.success('报告已保存')
+    reportEditDlg.value = false
+    await load()
+  } finally { reportEditSaving.value = false }
+}
+const markReportSent = async (report) => {
+  try {
+    await ElMessageBox.confirm('确认已将该服务报告发送给客户？', '标记已发送', { type: 'warning' })
+  } catch (_) { return }
+  await http.post(`/reports/${report.id}/mark-sent`)
+  ElMessage.success('已记录发送时间')
+  await load()
+}
+const downloadReportDocx = async (report) => {
+  try {
+    const res = await httpGetBlob(`/reports/${report.id}/docx`)
+    const blob = new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+    triggerDownload(blob, `${safeFileName(report.title || '服务报告')}-v${report.version || 1}.docx`)
+  } catch (e) { ElMessage.error('报告下载失败') }
+}
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}
+function safeFileName(name) {
+  return String(name || 'report').replace(/[\\/:*?"<>|]/g, '_')
 }
 
 onMounted(load)
@@ -534,4 +632,11 @@ onMounted(load)
 .cause-item:last-child { border-bottom: 0; }
 .cause-item .conf { color: var(--rms-c-text-weak); font-size: 12px; margin-left: 8px; }
 .cause-item .steps { color: var(--rms-c-text-sub); font-size: 12px; margin-top: 4px; line-height: 1.6; }
+.knowledge-hit { padding: 10px 0; border-bottom: 1px dashed var(--rms-c-border); }
+.knowledge-hit:last-child { border-bottom: 0; }
+.knowledge-title { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
+.knowledge-title b { flex: 1; min-width: 0; }
+.knowledge-score { color: var(--rms-c-text-weak); font-size: 12px; }
+.knowledge-meta { color: var(--rms-c-text-weak); font-size: 12px; margin-top: 4px; }
+.knowledge-summary { color: var(--rms-c-text-sub); font-size: 12px; line-height: 1.6; margin-top: 4px; }
 </style>

@@ -232,7 +232,7 @@ async function submit() {
 }
 
 function openRepair(row) {
-  router.push({ path: '/tasks', query: { create: 1, customerId: row.customerId, instrumentId: row.id } })
+  router.push({ path: '/calendar', query: { create: 1, customerId: row.customerId, instrumentId: row.id } })
 }
 </script>
 <style scoped>

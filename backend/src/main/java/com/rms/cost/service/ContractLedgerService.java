@@ -130,7 +130,7 @@ public class ContractLedgerService {
 
         vo.setByInstrument(buildByInstrument(tasks, costMap));
         vo.setByEngineer(buildByEngineer(tasks, costMap));
-        vo.setMonthlyTrend(buildMonthlyTrend(tasks, costMap));
+        vo.setMonthlyTrend(buildMonthlyTrend(c, tasks, costMap));
 
         return vo;
     }
@@ -200,11 +200,10 @@ public class ContractLedgerService {
         return list;
     }
 
-    private List<MonthlyCostRow> buildMonthlyTrend(List<ServiceTask> tasks, Map<Long, TaskCostSummary> costMap) {
+    private List<MonthlyCostRow> buildMonthlyTrend(Contract contract, List<ServiceTask> tasks, Map<Long, TaskCostSummary> costMap) {
         Map<String, MonthlyCostRow> map = new LinkedHashMap<>();
-        YearMonth now = YearMonth.now();
-        for (int i = 11; i >= 0; i--) {
-            map.put(now.minusMonths(i).toString(), new MonthlyCostRow());
+        for (YearMonth ym : contractTrendMonths(contract, tasks)) {
+            map.put(ym.toString(), new MonthlyCostRow());
         }
         for (var entry : map.entrySet()) {
             entry.getValue().setMonth(entry.getKey());
@@ -229,6 +228,30 @@ public class ContractLedgerService {
             }
         }
         return new ArrayList<>(map.values());
+    }
+
+    private List<YearMonth> contractTrendMonths(Contract contract, List<ServiceTask> tasks) {
+        YearMonth now = YearMonth.now();
+        YearMonth start = contract.getStartDate() == null
+                ? tasks.stream()
+                    .filter(t -> t.getCreatedAt() != null)
+                    .map(t -> YearMonth.from(t.getCreatedAt()))
+                    .min(Comparator.naturalOrder())
+                    .orElse(now)
+                : YearMonth.from(contract.getStartDate());
+
+        YearMonth end = now;
+        if (contract.getEndDate() != null) {
+            YearMonth contractEnd = YearMonth.from(contract.getEndDate());
+            if (contractEnd.isBefore(end)) end = contractEnd;
+        }
+        if (end.isBefore(start)) end = start;
+
+        List<YearMonth> months = new ArrayList<>();
+        for (YearMonth ym = start; !ym.isAfter(end); ym = ym.plusMonths(1)) {
+            months.add(ym);
+        }
+        return months;
     }
 
     private Map<Long, TaskCostSummary> loadCostMap(List<Long> taskIds) {

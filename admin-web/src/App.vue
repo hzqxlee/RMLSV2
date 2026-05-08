@@ -10,23 +10,15 @@
         </div>
       </div>
       <el-menu :default-active="$route.path" router class="sidebar-menu">
-        <el-menu-item-group title="总览">
+        <el-menu-item-group title="业务执行">
           <el-menu-item index="/dashboard">
             <el-icon><UserFilled /></el-icon><span>工作台</span>
           </el-menu-item>
           <el-menu-item index="/my-tasks">
             <el-icon><Tickets /></el-icon><span>我的待办</span>
           </el-menu-item>
-          <el-menu-item v-if="canManage" index="/data-board">
-            <el-icon><DataBoard /></el-icon><span>数据看板</span>
-          </el-menu-item>
-        </el-menu-item-group>
-        <el-menu-item-group title="业务执行">
           <el-menu-item v-if="canManage" index="/contracts">
             <el-icon><Document /></el-icon><span>合同管理</span>
-          </el-menu-item>
-          <el-menu-item index="/tasks">
-            <el-icon><Tickets /></el-icon><span>服务任务</span>
           </el-menu-item>
           <el-menu-item index="/calendar">
             <el-icon><Calendar /></el-icon><span>服务日历</span>
@@ -473,12 +465,13 @@ body {
 .kpi-row .el-col { display: flex; }
 .kpi-row .el-card { width: 100%; display: flex; flex-direction: column; }
 .kpi-row .el-card__body {
-  padding: 20px 22px !important;
-  height: 110px;
+  padding: 18px 22px !important;
+  min-height: 122px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   box-sizing: border-box;
+  overflow: visible;
 }
 .kpi-label {
   font-size: var(--rms-font-sm);
@@ -486,28 +479,37 @@ body {
   font-weight: var(--rms-fw-normal);
   letter-spacing: 0.3px;
   line-height: 1.2;
+  flex-shrink: 0;
 }
 .kpi-value {
   font-size: var(--rms-font-display);
   font-weight: var(--rms-fw-bold);
-  margin-top: 8px;
+  margin-top: 6px;
   color: var(--rms-c-text);
-  line-height: 1.2;
+  line-height: 1.35;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
   font-feature-settings: "tnum";
   white-space: nowrap;
-  overflow: hidden;
+  overflow: visible;
   text-overflow: ellipsis;
+  flex-shrink: 0;
+  padding-bottom: 2px;
+  box-sizing: border-box;
 }
 .kpi-value.sm { font-size: var(--rms-font-lg); }
 .kpi-sub {
   font-size: var(--rms-font-xs);
   color: var(--rms-c-text-weak);
-  margin-top: 6px;
+  margin-top: 4px;
   font-weight: var(--rms-fw-normal);
-  min-height: 14px;
+  min-height: 16px;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 
 /* === 卡片 === */
@@ -597,8 +599,34 @@ body {
 .el-tabs__item.is-active { color: var(--rms-c-primary) !important; font-weight: var(--rms-fw-bold) !important; }
 
 /* === 标签 === */
-.el-tag--small { font-size: var(--rms-font-xs) !important; height: 22px !important; line-height: 20px !important; border-radius: 6px !important; }
-.el-tag { font-size: var(--rms-font-sm) !important; font-weight: var(--rms-fw-medium) !important; border-radius: 6px; }
+.el-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle;
+  font-size: var(--rms-font-sm) !important;
+  font-weight: var(--rms-fw-medium) !important;
+  border-radius: 6px;
+  line-height: 20px !important;
+  box-sizing: border-box;
+  overflow: visible !important;
+}
+.el-tag--small {
+  min-width: 26px;
+  height: 28px !important;
+  padding: 3px 8px 4px !important;
+  font-size: var(--rms-font-sm) !important;
+  line-height: 20px !important;
+  border-radius: 6px !important;
+}
+.el-tag__content {
+  display: inline-flex;
+  align-items: center;
+  line-height: 20px !important;
+  min-height: 20px;
+  white-space: nowrap;
+  overflow: visible !important;
+}
 
 /* === 按钮 === */
 .el-button--small { font-size: var(--rms-font-sm) !important; border-radius: 8px !important; }
@@ -664,7 +692,18 @@ body {
 .warn-item:last-child { border-bottom: 0; }
 
 /* === 徽章数字 === */
-.el-badge__content { font-size: var(--rms-font-xs) !important; }
+.el-badge__content {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 22px;
+  height: 22px !important;
+  padding: 2px 7px 3px !important;
+  font-size: var(--rms-font-sm) !important;
+  line-height: 18px !important;
+  box-sizing: border-box;
+  overflow: visible !important;
+}
 
 /* === 时间线 === */
 .el-timeline-item__timestamp { font-size: var(--rms-font-sm) !important; color: var(--rms-c-text-weak) !important; }

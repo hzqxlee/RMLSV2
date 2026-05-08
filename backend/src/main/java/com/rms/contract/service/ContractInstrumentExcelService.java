@@ -145,7 +145,7 @@ public class ContractInstrumentExcelService {
             noteFont.setItalic(true);
             noteStyle.setFont(noteFont);
             XSSFCell noteCell = noteRow.createCell(0);
-            noteCell.setCellValue("仪器ID：必填，从仪器列表获取。配件政策：FULL(全包)/LIMIT(限额)/EXCLUDE(自费)/CONSUMABLE_ONLY(仅耗材)");
+            noteCell.setCellValue("仪器ID优先；没有ID时可填写该客户仪器清单里的唯一出厂编号，系统只会绑定已有仪器档案。配件政策：FULL(全包)/LIMIT(限额)/EXCLUDE(自费)/CONSUMABLE_ONLY(仅耗材)");
             noteCell.setCellStyle(noteStyle);
 
             int[] minChars = {10, 14, 14, 16, 16, 12, 24, 12, 24, 12, 24, 10, 12, 20};
@@ -172,13 +172,20 @@ public class ContractInstrumentExcelService {
         int added = 0;
         int skipped = 0;
 
-        // 获取客户名下所有仪器ID（用于验证）
-        Set<Long> customerInstrumentIds = new HashSet<>();
+        // 获取客户名下所有仪器（用于验证和按出厂编号精确匹配）
+        Map<Long, Instrument> customerInstrumentMap = new HashMap<>();
+        Map<String, List<Instrument>> customerSerialMap = new HashMap<>();
         if (customerId != null) {
             LambdaQueryWrapper<Instrument> qw = new LambdaQueryWrapper<>();
             qw.eq(Instrument::getCustomerId, customerId).eq(Instrument::getStatus, 1);
             List<Instrument> insts = instrumentMapper.selectList(qw);
-            for (Instrument i : insts) customerInstrumentIds.add(i.getId());
+            for (Instrument i : insts) {
+                customerInstrumentMap.put(i.getId(), i);
+                String serialKey = normalizeKey(i.getSerialNo());
+                if (!serialKey.isEmpty()) {
+                    customerSerialMap.computeIfAbsent(serialKey, k -> new ArrayList<>()).add(i);
+                }
+            }
         }
 
         // 获取已绑定的仪器ID
@@ -236,23 +243,37 @@ public class ContractInstrumentExcelService {
                 String partsLimitStr = getCellString(row, serviceStartCol + 7);
                 String remark = getCellString(row, serviceStartCol + 8);
 
-                if (instrumentIdStr.isEmpty()) {
-                    errors.add("第" + (rowIdx + 1) + "行: 仪器ID不能为空");
-                    continue;
-                }
-
+                Instrument matchedInstrument;
                 Long instrumentId;
-                try {
-                    instrumentId = Long.parseLong(instrumentIdStr);
-                } catch (NumberFormatException e) {
-                    errors.add("第" + (rowIdx + 1) + "行: 仪器ID格式错误");
-                    continue;
-                }
-
-                // 验证仪器属于该客户
-                if (customerId != null && !customerInstrumentIds.contains(instrumentId)) {
-                    errors.add("第" + (rowIdx + 1) + "行: 仪器ID " + instrumentId + " 不属于该客户");
-                    continue;
+                if (!instrumentIdStr.isEmpty()) {
+                    try {
+                        instrumentId = Long.parseLong(instrumentIdStr);
+                    } catch (NumberFormatException e) {
+                        errors.add("第" + (rowIdx + 1) + "行: 仪器ID格式错误");
+                        continue;
+                    }
+                    matchedInstrument = customerId == null ? instrumentMapper.selectById(instrumentId) : customerInstrumentMap.get(instrumentId);
+                    if (matchedInstrument == null || matchedInstrument.getStatus() == null || matchedInstrument.getStatus() != 1) {
+                        errors.add("第" + (rowIdx + 1) + "行: 仪器ID " + instrumentId + " 不属于该客户或已停用");
+                        continue;
+                    }
+                } else {
+                    String serialKey = normalizeKey(serialNo);
+                    if (serialKey.isEmpty()) {
+                        errors.add("第" + (rowIdx + 1) + "行: 仪器ID为空时必须填写出厂编号");
+                        continue;
+                    }
+                    List<Instrument> matches = customerSerialMap.getOrDefault(serialKey, List.of());
+                    if (matches.isEmpty()) {
+                        errors.add("第" + (rowIdx + 1) + "行: 未在该客户仪器清单中找到出厂编号 " + serialNo);
+                        continue;
+                    }
+                    if (matches.size() > 1) {
+                        errors.add("第" + (rowIdx + 1) + "行: 出厂编号 " + serialNo + " 匹配到多台仪器，请填写仪器ID");
+                        continue;
+                    }
+                    matchedInstrument = matches.get(0);
+                    instrumentId = matchedInstrument.getId();
                 }
 
                 // 跳过已绑定
@@ -264,10 +285,10 @@ public class ContractInstrumentExcelService {
                 ContractInstrument ci = new ContractInstrument();
                 ci.setContractId(contractId);
                 ci.setInstrumentId(instrumentId);
-                ci.setInstrumentName(instrumentName);
-                ci.setBrand(brand);
-                ci.setModel(model);
-                ci.setSerialNo(serialNo);
+                ci.setInstrumentName(firstNonBlank(matchedInstrument.getInstrumentName(), instrumentName));
+                ci.setBrand(firstNonBlank(matchedInstrument.getBrand(), brand));
+                ci.setModel(firstNonBlank(matchedInstrument.getModel(), model));
+                ci.setSerialNo(firstNonBlank(matchedInstrument.getSerialNo(), serialNo));
                 ci.setInspectionFreq(parseInt(inspectionFreqStr, 2));
                 ci.setInspectionReq(inspectionReq);
                 ci.setInspection2Freq(parseInt(inspection2FreqStr, 0));
@@ -343,6 +364,15 @@ public class ContractInstrumentExcelService {
     private int parseInt(String s, int defaultVal) {
         if (s == null || s.isEmpty()) return defaultVal;
         try { return Integer.parseInt(s); } catch (Exception e) { return defaultVal; }
+    }
+
+    private String normalizeKey(String s) {
+        return s == null ? "" : s.trim().replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+    }
+
+    private String firstNonBlank(String a, String b) {
+        if (a != null && !a.isBlank()) return a;
+        return b == null ? "" : b;
     }
 
     private String getStr(Map<String, Object> m, String key) {

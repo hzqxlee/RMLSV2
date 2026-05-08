@@ -174,11 +174,9 @@ public class AmcCustomerController {
         byInstList.sort((a, b) -> ((BigDecimal) b.get("totalCost")).compareTo((BigDecimal) a.get("totalCost")));
         d.setCostByInstrument(byInstList);
 
-        // 月度趋势（最近 6 个月）
+        // 月度趋势：从维保开始月开始，执行中合同展示到当前月，已结束合同展示到结束月
         List<Map<String, Object>> monthly = new ArrayList<>();
-        YearMonth now = YearMonth.now();
-        for (int i = 5; i >= 0; i--) {
-            YearMonth ym = now.minusMonths(i);
+        for (YearMonth ym : contractTrendMonths(c)) {
             BigDecimal monthCost = BigDecimal.ZERO;
             for (Long tid : contractTaskIds) {
                 ServiceTask t = taskMapper.selectById(tid);
@@ -289,6 +287,22 @@ public class AmcCustomerController {
         LambdaQueryWrapper<ServiceTask> qw = new LambdaQueryWrapper<>();
         qw.eq(ServiceTask::getContractId, contractId);
         return taskMapper.selectList(qw).stream().map(ServiceTask::getId).collect(Collectors.toList());
+    }
+
+    private List<YearMonth> contractTrendMonths(Contract c) {
+        YearMonth start = c.getStartDate() == null ? YearMonth.now() : YearMonth.from(c.getStartDate());
+        YearMonth end = YearMonth.now();
+        if (c.getEndDate() != null) {
+            YearMonth contractEnd = YearMonth.from(c.getEndDate());
+            if (contractEnd.isBefore(end)) end = contractEnd;
+        }
+        if (end.isBefore(start)) end = start;
+
+        List<YearMonth> months = new ArrayList<>();
+        for (YearMonth ym = start; !ym.isAfter(end); ym = ym.plusMonths(1)) {
+            months.add(ym);
+        }
+        return months;
     }
 
     private boolean isDone(String status) {

@@ -49,6 +49,13 @@
           <text class="form-label">电商链接</text>
           <input class="form-input" v-model="it.sourceUrl" placeholder="粘贴淘宝/京东/咸鱼链接" />
         </view>
+        <view class="link-tools">
+          <button class="parse-btn" size="mini" :disabled="parsingIdx === idx" @click="parseItemLink(idx)">
+            {{ parsingIdx === idx ? '解析中' : '解析链接' }}
+          </button>
+          <text class="platform-tag">{{ platformLabel(it.sourcePlatform || detectPlatform(it.sourceUrl)) }}</text>
+          <text v-if="it.sourceTitle || it.sellerName" class="source-hint">{{ itemSourceHint(it) }}</text>
+        </view>
       </view>
     </view>
 
@@ -72,6 +79,7 @@ import { useAuthStore } from '../../stores/auth'
 
 const auth = useAuthStore()
 const submitting = ref(false)
+const parsingIdx = ref(-1)
 const taskId = ref(null)
 const taskNo = ref('')
 
@@ -88,7 +96,11 @@ const form = reactive({
 })
 
 function newItem() {
-  return { name: '', spec: '', qty: '1', estUnitPrice: '', sourceUrl: '' }
+  return {
+    name: '', spec: '', qty: '1', unit: '个', estUnitPrice: '',
+    sourceUrl: '', sourcePlatform: 'OFFLINE', sourceTitle: '',
+    sourcePrice: null, sellerName: '', sellerRating: '',
+  }
 }
 function addItem() { form.items.push(newItem()) }
 function removeItem(i) { form.items.splice(i, 1) }
@@ -105,6 +117,32 @@ onLoad((q) => {
     taskNo.value = q.taskNo || ''
   }
 })
+
+async function parseItemLink(idx) {
+  const it = form.items[idx]
+  if (!it?.sourceUrl?.trim()) {
+    uni.showToast({ title: '请先粘贴商品链接', icon: 'none' })
+    return
+  }
+  parsingIdx.value = idx
+  try {
+    const parsed = await http.post('/purchase-requests/parse-link', { url: it.sourceUrl.trim() })
+    it.name = parsed.name || it.name
+    it.spec = parsed.spec || it.spec || ''
+    it.unit = parsed.unit || it.unit || '个'
+    it.estUnitPrice = parsed.estUnitPrice != null ? String(parsed.estUnitPrice) : it.estUnitPrice
+    it.sourcePlatform = parsed.sourcePlatform || detectPlatform(it.sourceUrl)
+    it.sourceUrl = parsed.sourceUrl || it.sourceUrl
+    it.sourceTitle = parsed.sourceTitle || ''
+    it.sourcePrice = parsed.sourcePrice ?? parsed.estUnitPrice ?? null
+    it.sellerName = parsed.sellerName || ''
+    it.sellerRating = parsed.sellerRating || ''
+    if (!form.reason && it.name) form.reason = `采购 ${it.name}`
+    uni.showToast({ title: '已解析链接', icon: 'success' })
+  } finally {
+    parsingIdx.value = -1
+  }
+}
 
 async function submit() {
   if (!form.reason || form.reason.trim().length < 2) {
@@ -130,9 +168,14 @@ async function submit() {
         name: it.name.trim(),
         spec: it.spec?.trim() || '',
         qty: Number(it.qty) || 1,
+        unit: it.unit || '个',
         estUnitPrice: Number(it.estUnitPrice) || 0,
         sourceUrl: it.sourceUrl?.trim() || '',
-        sourcePlatform: detectPlatform(it.sourceUrl),
+        sourcePlatform: it.sourcePlatform || detectPlatform(it.sourceUrl),
+        sourceTitle: it.sourceTitle || '',
+        sourcePrice: it.sourcePrice || null,
+        sellerName: it.sellerName || '',
+        sellerRating: it.sellerRating || '',
       })),
     })
     uni.showToast({ title: '已提交,等待审批', icon: 'success' })
@@ -147,7 +190,19 @@ function detectPlatform(url) {
   if (u.includes('xianyu.com') || u.includes('goofish.com')) return 'XIANYU'
   if (u.includes('jd.com')) return 'JD'
   if (u.includes('pinduoduo.com') || u.includes('yangkeduo.com')) return 'PDD'
+  if (u.includes('1688.com')) return 'ALI1688'
   return 'OFFLINE'
+}
+
+function platformLabel(platform) {
+  return { TAOBAO: '淘宝', XIANYU: '咸鱼', JD: '京东', PDD: '拼多多', ALI1688: '1688', OFFLINE: '线下/未知' }[platform] || '未知'
+}
+
+function itemSourceHint(it) {
+  const parts = []
+  if (it.sourceTitle) parts.push(it.sourceTitle)
+  if (it.sellerName) parts.push(`卖家:${it.sellerName}`)
+  return parts.join(' · ')
 }
 
 function goBack() { uni.navigateBack() }
@@ -224,6 +279,43 @@ function goBack() { uni.navigateBack() }
 }
 .item-no { color: #909399; }
 .item-remove { color: #f56c6c; }
+.link-tools {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 4rpx 0 8rpx 160rpx;
+}
+.parse-btn {
+  margin: 0;
+  height: 52rpx;
+  line-height: 52rpx;
+  padding: 0 18rpx;
+  font-size: 24rpx;
+  color: #1890ff;
+  background: #ecf5ff;
+  border: 1rpx solid #d9ecff;
+  border-radius: 6rpx;
+}
+.parse-btn[disabled] { color: #909399; background: #f5f7fa; border-color: #ebeef5; }
+.platform-tag {
+  height: 40rpx;
+  line-height: 40rpx;
+  padding: 0 12rpx;
+  font-size: 22rpx;
+  color: #606266;
+  background: #f5f7fa;
+  border-radius: 6rpx;
+  flex-shrink: 0;
+}
+.source-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 22rpx;
+  color: #909399;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .total-bar {
   background: #fff;

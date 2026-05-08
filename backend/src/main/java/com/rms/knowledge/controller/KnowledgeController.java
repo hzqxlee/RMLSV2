@@ -9,9 +9,12 @@ import com.rms.common.PageResult;
 import com.rms.common.R;
 import com.rms.knowledge.entity.KnowledgeDoc;
 import com.rms.knowledge.mapper.KnowledgeDocMapper;
+import com.rms.knowledge.service.KnowledgeSearchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/knowledge")
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 public class KnowledgeController {
 
     private final KnowledgeDocMapper mapper;
+    private final KnowledgeSearchService searchService;
 
     @GetMapping("/docs")
     public R<PageResult<KnowledgeDoc>> list(
@@ -36,6 +40,20 @@ public class KnowledgeController {
         qw.orderByDesc(KnowledgeDoc::getIsFeatured).orderByDesc(KnowledgeDoc::getQualityScore);
         Page<KnowledgeDoc> p = mapper.selectPage(new Page<>(page, size), qw);
         return R.ok(PageResult.of(p.getTotal(), p.getRecords()));
+    }
+
+    @GetMapping("/search")
+    public R<List<KnowledgeSearchService.SearchHit>> search(
+            @RequestParam(required = false) Long taskId,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String brand,
+            @RequestParam(required = false) String model,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "5") int limit) {
+        if (taskId != null) {
+            return R.ok(searchService.searchForTask(taskId, limit));
+        }
+        return R.ok(searchService.search(keyword, brand, model, category, limit));
     }
 
     @GetMapping("/docs/{id}")

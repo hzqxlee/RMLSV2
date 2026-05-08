@@ -42,7 +42,7 @@ Status snapshot and priority ordering: read [DEV_STATUS.md](DEV_STATUS.md) first
 
 ```bash
 ./mvnw spring-boot:run      # dev server on :8080 (H2 in-memory, Flyway auto-migrates)
-./mvnw test                 # integration tests (65 @Test methods across 7 test classes)
+./mvnw test                 # integration tests (66 @Test methods across 7 test classes)
 ./mvnw test -Dtest=CustomerApiTests                      # one class
 ./mvnw test -Dtest=CustomerApiTests#listCustomers_returnsSeeded   # one method
 ./mvnw package              # → target/rms-backend-0.1.0-SNAPSHOT.jar

@@ -14,6 +14,8 @@ import com.rms.contract.service.ContractFileService;
 import com.rms.contract.service.ContractInstrumentExcelService;
 import com.rms.contract.service.ContractService;
 import com.rms.cost.service.ContractLedgerService;
+import com.rms.instrument.entity.Instrument;
+import com.rms.instrument.mapper.InstrumentMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
@@ -40,6 +42,7 @@ public class ContractController {
     private final ContractInstrumentMapper contractInstrumentMapper;
     private final ContractInstrumentExcelService instrumentExcelService;
     private final ContractLedgerService ledgerService;
+    private final InstrumentMapper instrumentMapper;
 
     @GetMapping
     @RequireRole({Roles.BOSS, Roles.STAFF})
@@ -95,6 +98,7 @@ public class ContractController {
     @RequireRole({Roles.BOSS, Roles.STAFF})
     public R<Long> addInstrument(@PathVariable Long id, @RequestBody ContractInstrument body) {
         if (body.getInstrumentId() == null) throw BizException.of(400, "请选择仪器");
+        Instrument instrument = requireContractCustomerInstrument(id, body.getInstrumentId());
         // 保护：路径参数优先，请求体里的 contractId 忽略
         body.setId(null);
         body.setContractId(id);
@@ -104,6 +108,8 @@ public class ContractController {
                         .eq(ContractInstrument::getContractId, id)
                         .eq(ContractInstrument::getInstrumentId, body.getInstrumentId()));
         if (existing != null && existing > 0) throw BizException.of(400, "该仪器已在本合同中");
+        fillInstrumentSnapshot(body, instrument);
+        fillDefaultTerms(body, body);
         contractInstrumentMapper.insert(body);
         return R.ok(body.getId());
     }
@@ -115,11 +121,13 @@ public class ContractController {
         @SuppressWarnings("unchecked")
         List<Number> ids = (List<Number>) body.get("instrumentIds");
         if (ids == null || ids.isEmpty()) throw BizException.of(400, "请选择仪器");
+        ContractInstrument defaults = defaultsFromBody(body);
 
         int added = 0;
         int skipped = 0;
         for (Number n : ids) {
             Long instrumentId = n.longValue();
+            Instrument instrument = requireContractCustomerInstrument(id, instrumentId);
             // 检查是否已绑定
             Long existing = contractInstrumentMapper.selectCount(
                     new LambdaQueryWrapper<ContractInstrument>()
@@ -130,11 +138,8 @@ public class ContractController {
             ContractInstrument ci = new ContractInstrument();
             ci.setContractId(id);
             ci.setInstrumentId(instrumentId);
-            ci.setInspectionFreq(2);
-            ci.setInspectionReq("Quarterly inspection");
-            ci.setPmFreq(1);
-            ci.setPmReq("Annual preventive maintenance");
-            ci.setPartsPolicy("FULL");
+            fillInstrumentSnapshot(ci, instrument);
+            fillDefaultTerms(ci, defaults);
             contractInstrumentMapper.insert(ci);
             added++;
         }
@@ -287,5 +292,77 @@ public class ContractController {
         headers.setContentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
         headers.setContentLength(bytes.length);
         return ResponseEntity.ok().headers(headers).body(bytes);
+    }
+
+    private Instrument requireContractCustomerInstrument(Long contractId, Long instrumentId) {
+        Contract contract = service.getById(contractId);
+        if (contract == null) throw BizException.of(404, "合同不存在");
+        Instrument instrument = instrumentMapper.selectById(instrumentId);
+        if (instrument == null || instrument.getStatus() == null || instrument.getStatus() != 1) {
+            throw BizException.of(400, "仪器不存在或已停用");
+        }
+        if (contract.getCustomerId() != null && !contract.getCustomerId().equals(instrument.getCustomerId())) {
+            throw BizException.of(400, "只能添加该合同客户名下的仪器");
+        }
+        return instrument;
+    }
+
+    private void fillInstrumentSnapshot(ContractInstrument ci, Instrument instrument) {
+        ci.setInstrumentName(firstNonBlank(instrument.getInstrumentName(), instrumentNameFallback(instrument)));
+        ci.setBrand(instrument.getBrand());
+        ci.setModel(instrument.getModel());
+        ci.setSerialNo(instrument.getSerialNo());
+    }
+
+    private void fillDefaultTerms(ContractInstrument target, ContractInstrument defaults) {
+        target.setInspectionFreq(defaults.getInspectionFreq() == null ? 2 : defaults.getInspectionFreq());
+        target.setInspectionReq(defaults.getInspectionReq());
+        target.setInspection2Freq(defaults.getInspection2Freq() == null ? 0 : defaults.getInspection2Freq());
+        target.setInspection2Req(defaults.getInspection2Req());
+        target.setPmFreq(defaults.getPmFreq() == null ? 1 : defaults.getPmFreq());
+        target.setPmReq(defaults.getPmReq());
+        target.setPartsPolicy(firstNonBlank(defaults.getPartsPolicy(), "FULL"));
+        target.setPartsLimitAmount(defaults.getPartsLimitAmount());
+        target.setRemark(defaults.getRemark());
+    }
+
+    private ContractInstrument defaultsFromBody(Map<String, Object> body) {
+        ContractInstrument defaults = new ContractInstrument();
+        defaults.setInspectionFreq(intVal(body.get("inspectionFreq"), 2));
+        defaults.setInspectionReq(strVal(body.get("inspectionReq")));
+        defaults.setInspection2Freq(intVal(body.get("inspection2Freq"), 0));
+        defaults.setInspection2Req(strVal(body.get("inspection2Req")));
+        defaults.setPmFreq(intVal(body.get("pmFreq"), 1));
+        defaults.setPmReq(strVal(body.get("pmReq")));
+        defaults.setPartsPolicy(firstNonBlank(strVal(body.get("partsPolicy")), "FULL"));
+        defaults.setPartsLimitAmount(decimalVal(body.get("partsLimitAmount")));
+        defaults.setRemark(strVal(body.get("remark")));
+        return defaults;
+    }
+
+    private Integer intVal(Object v, Integer defaultValue) {
+        if (v == null || v.toString().isBlank()) return defaultValue;
+        try { return Integer.valueOf(v.toString()); } catch (Exception e) { return defaultValue; }
+    }
+
+    private java.math.BigDecimal decimalVal(Object v) {
+        if (v == null || v.toString().isBlank()) return null;
+        try { return new java.math.BigDecimal(v.toString()); } catch (Exception e) { return null; }
+    }
+
+    private String strVal(Object v) {
+        return v == null ? null : v.toString();
+    }
+
+    private String instrumentNameFallback(Instrument instrument) {
+        String brand = instrument.getBrand() == null ? "" : instrument.getBrand();
+        String model = instrument.getModel() == null ? "" : instrument.getModel();
+        String label = (brand + " " + model).trim();
+        return label.isBlank() ? "未命名仪器" : label;
+    }
+
+    private String firstNonBlank(String a, String b) {
+        if (a != null && !a.isBlank()) return a;
+        return b;
     }
 }

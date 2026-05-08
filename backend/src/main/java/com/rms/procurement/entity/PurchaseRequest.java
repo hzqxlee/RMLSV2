@@ -33,6 +33,17 @@ public class PurchaseRequest {
     private LocalDateTime purchasedAt;
     private LocalDateTime arrivedAt;
     private LocalDateTime stockedAt;
+    private BigDecimal paidAmount;
+    private String paymentMethod;
+    private String paymentNo;
+    private LocalDateTime paidAt;
+    private String paymentRemark;
+    private String invoiceNo;
+    private BigDecimal invoiceAmount;
+    private String invoiceFileUrl;
+    private LocalDateTime invoicedAt;
+    private String arrivedRemark;
+    private String stockRemark;
     private String courierCompany;
     private String trackingNo;
     /** 收件人手机（后 4 位即可），用于快递100 查件校验。 */

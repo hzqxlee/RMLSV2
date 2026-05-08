@@ -63,6 +63,7 @@ export const PURCHASE_STATUS = {
   PENDING_APPROVAL: '待审批',
   APPROVED: '已批准',
   PURCHASING: '采购中',
+  ARRIVED: '已到货',
   STOCKED: '已入库',
   REJECTED: '已驳回',
 }
@@ -70,7 +71,7 @@ export const purchaseStatusLabel = s => PURCHASE_STATUS[s] || s || '—'
 export const purchaseStatusType = s => ({
   PENDING_REVIEW: 'warning', PENDING_APPROVAL: 'warning',
   APPROVED: 'primary', PURCHASING: 'primary',
-  STOCKED: 'success', REJECTED: 'danger',
+  ARRIVED: 'success', STOCKED: 'success', REJECTED: 'danger',
 }[s] || '')
 
 // ========== 服务计划(巡检/PM) ==========

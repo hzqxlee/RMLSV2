@@ -22,6 +22,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -43,9 +44,11 @@ public class ServiceTaskController {
             @RequestParam(required = false) Long customerId,
             @RequestParam(required = false) Long engineerId,
             @RequestParam(required = false) Long instrumentId,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return R.ok(service.page(status, type, keyword, customerId, engineerId, instrumentId, page, size));
+        return R.ok(service.page(status, type, keyword, customerId, engineerId, instrumentId, from, to, page, size));
     }
 
     @GetMapping("/kanban")

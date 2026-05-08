@@ -133,13 +133,38 @@
           </el-table>
         </el-tab-pane>
         <el-tab-pane label="联系人" name="contact">
-          <div v-if="contacts.length === 0" style="text-align:center;padding:20px;color:var(--rms-c-text-weak)">暂无联系人</div>
+          <div class="page-toolbar">
+            <div class="spacer"></div>
+            <el-button v-if="auth.canManage" type="primary" size="small" @click="openCreateContact">
+              <el-icon><Plus /></el-icon>新增联系人
+            </el-button>
+          </div>
+          <el-empty v-if="contacts.length === 0" description="暂无联系人" :image-size="60" />
           <el-table v-else :data="contacts" size="small">
-            <el-table-column prop="name" label="姓名" width="100" />
+            <el-table-column prop="name" label="姓名" min-width="100" />
+            <el-table-column prop="position" label="职务" width="120" />
             <el-table-column prop="phone" label="电话" width="140" />
-            <el-table-column prop="role" label="职务" width="100" />
-            <el-table-column prop="email" label="邮箱" />
-            <el-table-column prop="remark" label="备注" show-overflow-tooltip />
+            <el-table-column prop="phone2" label="备用电话" width="140" />
+            <el-table-column prop="email" label="邮箱" min-width="180" show-overflow-tooltip />
+            <el-table-column label="主要" width="80">
+              <template #default="{row}">
+                <el-tag v-if="row.isPrimary === 1" size="small" type="success">主要</el-tag>
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="可审批" width="80">
+              <template #default="{row}">
+                <el-tag v-if="row.canApprove === 1" size="small" type="warning">是</el-tag>
+                <span v-else>—</span>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="auth.canManage" label="操作" width="190" align="right">
+              <template #default="{row}">
+                <el-button size="small" link type="primary" @click="openEditContact(row)">编辑</el-button>
+                <el-button v-if="row.isPrimary !== 1" size="small" link type="success" @click="setPrimaryContact(row)">设为主要</el-button>
+                <el-button size="small" link type="danger" @click="removeContact(row)">删除</el-button>
+              </template>
+            </el-table-column>
           </el-table>
         </el-tab-pane>
       </el-tabs>
@@ -397,6 +422,53 @@
       </template>
     </el-dialog>
 
+    <!-- 联系人 -->
+    <el-dialog v-model="contactDialogVisible" :title="contactEditing ? '编辑联系人' : '新增联系人'" width="520px">
+      <el-form :model="contactForm" :rules="contactRules" ref="contactFormRef" label-width="90px">
+        <el-row :gutter="12">
+          <el-col :span="12">
+            <el-form-item label="姓名" prop="name">
+              <el-input v-model="contactForm.name" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="职务">
+              <el-input v-model="contactForm.position" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="电话" prop="phone">
+              <el-input v-model="contactForm.phone" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="备用电话">
+              <el-input v-model="contactForm.phone2" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="邮箱">
+              <el-input v-model="contactForm.email" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="主要联系人">
+              <el-switch v-model="contactForm.isPrimary" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="可审批">
+              <el-switch v-model="contactForm.canApprove" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+      <template #footer>
+        <el-button @click="contactDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="contactSubmitting" @click="submitContact">保存</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 编辑客户 -->
     <el-dialog v-model="editCustomerDlg" title="编辑客户信息" width="600px">
       <el-form :model="editCustomerForm" label-width="90px">
@@ -495,7 +567,7 @@ const loadAll = async () => {
     await Promise.all([loadContracts(), loadSites()])
     const t = await http.get('/tasks', { params: { customerId: id, size: 50 } })
     tasks.value = t.list
-    try { contacts.value = await http.get(`/customers/${id}/contacts`) } catch (_) { contacts.value = [] }
+    await loadContacts()
   } finally { loading.value = false }
 }
 const loadContracts = async () => {
@@ -506,6 +578,9 @@ const loadInstruments = async () => {
 }
 const loadSites = async () => {
   try { sites.value = await http.get(`/customers/${route.params.id}/sites`) } catch (_) { sites.value = [] }
+}
+const loadContacts = async () => {
+  try { contacts.value = await http.get(`/customers/${route.params.id}/contacts`) } catch (_) { contacts.value = [] }
 }
 onMounted(loadAll)
 
@@ -796,6 +871,68 @@ async function removeSite(row) {
   } catch (e) {
     // 后端会抛 BizException 提示"还有仪器挂在此站点"，http 拦截器已经弹 ElMessage 了
   }
+}
+
+// ── 联系人 CRUD ──────────────────────────────────────────
+const contactDialogVisible = ref(false)
+const contactSubmitting = ref(false)
+const contactFormRef = ref(null)
+const contactEditing = ref(null)
+const emptyContactForm = () => ({
+  name: '', position: '', phone: '', phone2: '', email: '',
+  isPrimary: 0, canApprove: 0,
+})
+const contactForm = ref(emptyContactForm())
+const contactRules = {
+  name: [{ required: true, message: '请输入联系人姓名', trigger: 'blur' }],
+  phone: [{ required: true, message: '请输入联系人电话', trigger: 'blur' }],
+}
+function openCreateContact() {
+  contactEditing.value = null
+  contactForm.value = emptyContactForm()
+  contactDialogVisible.value = true
+}
+function openEditContact(row) {
+  contactEditing.value = row
+  contactForm.value = {
+    name: row.name || '',
+    position: row.position || '',
+    phone: row.phone || '',
+    phone2: row.phone2 || '',
+    email: row.email || '',
+    isPrimary: row.isPrimary === 1 ? 1 : 0,
+    canApprove: row.canApprove === 1 ? 1 : 0,
+  }
+  contactDialogVisible.value = true
+}
+async function submitContact() {
+  await contactFormRef.value.validate()
+  contactSubmitting.value = true
+  try {
+    const cid = route.params.id
+    if (contactEditing.value) {
+      await http.put(`/customers/${cid}/contacts/${contactEditing.value.id}`, contactForm.value)
+      ElMessage.success('已保存')
+    } else {
+      await http.post(`/customers/${cid}/contacts`, contactForm.value)
+      ElMessage.success('联系人已创建')
+    }
+    contactDialogVisible.value = false
+    await loadContacts()
+  } finally { contactSubmitting.value = false }
+}
+async function setPrimaryContact(row) {
+  await http.post(`/customers/${route.params.id}/contacts/${row.id}/primary`)
+  ElMessage.success('已设为主要联系人')
+  await loadContacts()
+}
+async function removeContact(row) {
+  try {
+    await ElMessageBox.confirm(`确定删除联系人「${row.name}」？`, '确认', { type: 'warning' })
+  } catch (_) { return }
+  await http.delete(`/customers/${route.params.id}/contacts/${row.id}`)
+  ElMessage.success('已删除')
+  await loadContacts()
 }
 
 // ── 报修（客户+仪器都已锁定） ────────────────────────────

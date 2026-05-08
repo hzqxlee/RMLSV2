@@ -9,10 +9,10 @@ import router from './router'
 import 'element-plus/es/components/message/style/css'
 import 'element-plus/es/components/message-box/style/css'
 
-// 只导入实际用到的 29 个图标,避免整个 icons-vue 包(800+ 图标)进主 bundle。
+// 只导入实际用到的图标,避免整个 icons-vue 包(800+ 图标)进主 bundle。
 // 新加图标前,先 grep 一下:LC_ALL=C.UTF-8 grep -rho '<[A-Z][A-Za-z0-9]+' src --include='*.vue' | sort -u
 import {
-  ArrowDown, Bell, Box, Calendar, DataBoard, Delete, Document, DocumentChecked, Download, Edit,
+  ArrowDown, Bell, Box, Calendar, Delete, Document, DocumentChecked, Download, Edit,
   InfoFilled, LocationInformation, Lock, MagicStick, Minus, Money, Moon, Phone,
   Plus, Printer, Reading, Refresh, Search, Setting, ShoppingCart, Sunny,
   SwitchButton, Tickets, Upload, UploadFilled, User, UserFilled, VideoPause, VideoPlay
@@ -24,7 +24,7 @@ const app = createApp(App)
 const pinia = createPinia()
 app.use(pinia)
 app.use(router)
-const icons = { ArrowDown, Bell, Box, Calendar, DataBoard, Delete, Document, DocumentChecked, Download, Edit,
+const icons = { ArrowDown, Bell, Box, Calendar, Delete, Document, DocumentChecked, Download, Edit,
   InfoFilled, LocationInformation, Lock, MagicStick, Minus, Money, Moon, Phone,
   Plus, Printer, Reading, Refresh, Search, Setting, ShoppingCart, Sunny,
   SwitchButton, Tickets, Upload, UploadFilled, User, UserFilled, VideoPause, VideoPlay }

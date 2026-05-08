@@ -64,7 +64,7 @@
         <span>覆盖仪器 <el-tag size="small" type="info">{{ instruments.length }} 台</el-tag></span>
         <div style="display:flex; gap:8px">
           <el-button size="small" :loading="exporting" @click="doExport"><el-icon><Download /></el-icon>导出Excel</el-button>
-          <el-button v-if="auth.canManage && c.status !== 'TERMINATED'" size="small" type="success" @click="importVisible = true"><el-icon><Upload /></el-icon>导入Excel</el-button>
+          <el-button v-if="auth.canManage && c.status !== 'TERMINATED'" size="small" type="success" @click="importVisible = true"><el-icon><Upload /></el-icon>导入匹配Excel</el-button>
           <el-button v-if="auth.canManage && c.status !== 'TERMINATED'" size="small" type="primary" @click="openAddInstrument">
             <el-icon><Plus /></el-icon>添加仪器
           </el-button>
@@ -115,11 +115,11 @@
       <template v-if="ledger">
         <el-row :gutter="16" class="kpi-row" style="margin-bottom:16px">
           <el-col :span="4"><el-card><div class="kpi-label">已发生成本</div><div class="kpi-value" style="color:var(--rms-c-danger)">¥{{ formatMoney(ledger.totalCost) }}</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
-          <el-col :span="4"><el-card><div class="kpi-label">合同金额</div><div class="kpi-value">¥{{ formatMoney(ledger.contractAmount) }}</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
-          <el-col :span="4"><el-card><div class="kpi-label">预估毛利</div><div class="kpi-value" style="color:var(--rms-c-success)">¥{{ formatMoney(ledger.grossProfit) }}</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
+          <el-col :span="4"><el-card><div class="kpi-label">合同金额</div><div class="kpi-value">{{ formatMoneyMain(ledger.contractAmount) }}</div><div class="kpi-sub">{{ formatMoneySub(ledger.contractAmount) }}</div></el-card></el-col>
+          <el-col :span="4"><el-card><div class="kpi-label">预估毛利</div><div class="kpi-value" style="color:var(--rms-c-success)">{{ formatMoneyMain(ledger.grossProfit) }}</div><div class="kpi-sub">{{ formatMoneySub(ledger.grossProfit) }}</div></el-card></el-col>
           <el-col :span="4"><el-card><div class="kpi-label">成本率</div><div class="kpi-value" :style="{color: ledger.costRatio > 80 ? 'var(--rms-c-danger)' : 'var(--rms-c-text)'}">{{ ledger.costRatio?.toFixed(1) || '0' }}%</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
           <el-col :span="4"><el-card><div class="kpi-label">任务数</div><div class="kpi-value">{{ ledger.taskCount || 0 }}</div><div class="kpi-sub">已完成 {{ ledger.completedTaskCount || 0 }}</div></el-card></el-col>
-          <el-col :span="4"><el-card><div class="kpi-label">人工 / 配件 / 费用</div><div class="kpi-value" style="font-size:14px">¥{{ formatMoney(ledger.laborCost) }} / ¥{{ formatMoney(ledger.partsCostBear) }} / ¥{{ formatMoney(ledger.expenseCost) }}</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
+          <el-col :span="4"><el-card><div class="kpi-label">人工 / 配件 / 费用</div><div class="kpi-value" style="font-size:14px">人工 ¥{{ formatMoney(ledger.laborCost) }}</div><div class="kpi-sub">配件 ¥{{ formatMoney(ledger.partsCostBear) }} / 费用 ¥{{ formatMoney(ledger.expenseCost) }}</div></el-card></el-col>
         </el-row>
 
         <!-- 按仪器成本排行 -->
@@ -241,39 +241,49 @@
     </el-dialog>
 
     <!-- 添加仪器 -->
-    <el-dialog v-model="addInstrumentVisible" title="添加覆盖仪器" width="680px">
-      <el-form :model="ciForm" :rules="ciRules" ref="ciFormRef" label-width="110px">
-        <el-form-item label="仪器" prop="instrumentId">
-          <el-select v-model="ciForm.instrumentId" filterable placeholder="从该合同客户名下的仪器中选择" style="width:100%" @change="onInstrumentSelect">
-            <el-option v-for="i in addableInstruments" :key="i.id" :value="i.id"
-              :label="(i.brand || '') + ' ' + (i.model || '') + (i.serialNo ? ' · SN ' + i.serialNo : '')" />
-          </el-select>
-          <div v-if="customerInstruments.length && addableInstruments.length === 0" style="font-size:12px; color:var(--rms-c-text-weak); margin-top:4px">
-            该客户名下的仪器都已在本合同内
-          </div>
-        </el-form-item>
-        <el-row :gutter="12">
-          <el-col :span="12">
-            <el-form-item label="仪器名称">
-              <el-input v-model="ciForm.instrumentName" placeholder="自动填入，可编辑" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="品牌">
-              <el-input v-model="ciForm.brand" disabled />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="型号">
-              <el-input v-model="ciForm.model" disabled />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="出厂编号">
-              <el-input v-model="ciForm.serialNo" disabled />
-            </el-form-item>
-          </el-col>
-        </el-row>
+    <el-dialog v-model="addInstrumentVisible" title="添加覆盖仪器" width="920px">
+      <div class="coverage-picker-toolbar">
+        <el-input v-model="instrumentKeyword" clearable placeholder="搜索品牌、型号、名称、序列号" style="width:300px" />
+        <el-tag size="small" type="info">可添加 {{ filteredAddableInstruments.length }} 台</el-tag>
+        <el-tag v-if="selectedAddInstrumentIds.length" size="small" type="primary">已选 {{ selectedAddInstrumentIds.length }} 台</el-tag>
+      </div>
+      <el-alert
+        v-if="customerInstruments.length && addableInstruments.length === 0"
+        type="info"
+        :closable="false"
+        title="该客户名下的仪器都已在本合同内"
+        style="margin-bottom:12px"
+      />
+      <el-table
+        ref="addInstrumentTableRef"
+        :data="filteredAddableInstruments"
+        size="small"
+        row-key="id"
+        height="300"
+        class="el-table--clickable"
+        @selection-change="onAddInstrumentSelectionChange"
+        @row-click="toggleAddInstrument"
+      >
+        <el-table-column type="selection" width="44" />
+        <el-table-column label="仪器" min-width="220">
+          <template #default="{row}">
+            <div style="font-weight:500">{{ instrumentLabel(row) }}</div>
+            <div style="font-size:12px; color:var(--rms-c-text-weak)">{{ row.category || '—' }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="serialNo" label="序列号" width="150" />
+        <el-table-column prop="qrCode" label="二维码" width="140" />
+        <el-table-column label="健康度" width="90" align="center">
+          <template #default="{row}">
+            <el-tag size="small" :type="healthTag(row.healthScore)">{{ row.healthScore ?? '—' }}</el-tag>
+          </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty description="没有可添加的仪器" :image-size="56" />
+        </template>
+      </el-table>
+
+      <el-form :model="ciForm" label-width="110px" class="coverage-terms-form">
         <el-divider content-position="left">服务条款</el-divider>
         <el-row :gutter="12">
           <el-col :span="12">
@@ -324,7 +334,9 @@
       </el-form>
       <template #footer>
         <el-button @click="addInstrumentVisible = false">取消</el-button>
-        <el-button type="primary" :loading="ciSubmitting" @click="addInstrument">添加</el-button>
+        <el-button type="primary" :loading="ciSubmitting" :disabled="selectedAddInstrumentIds.length === 0" @click="addSelectedInstruments">
+          添加 {{ selectedAddInstrumentIds.length }} 台
+        </el-button>
       </template>
     </el-dialog>
 
@@ -422,7 +434,7 @@
   </div>
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Document, UploadFilled, DocumentChecked, Edit, Plus, Upload, Download } from '@element-plus/icons-vue'
@@ -451,7 +463,15 @@ const statusTag = contractStatusType
 const fmtAmount = a => a == null ? '—' : Number(a).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const healthTag = v => v == null ? 'info' : (v >= 80 ? 'success' : v >= 60 ? 'warning' : 'danger')
 const partsPolicyLabel = p => ({ FULL: '全包', LIMIT: '限额', EXCLUDE: '自费', CONSUMABLE_ONLY: '仅耗材' }[p] || p || '—')
-const formatMoney = v => v == null ? '0' : Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+const formatMoney = v => v == null ? '0.00' : Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const formatMoneyMain = v => {
+  const n = Number(v || 0)
+  return Math.abs(n) >= 10000 ? `¥${(n / 10000).toFixed(2)} 万` : `¥${formatMoney(n)}`
+}
+const formatMoneySub = v => {
+  const n = Number(v || 0)
+  return Math.abs(n) >= 10000 ? `¥${formatMoney(n)}` : '\u00a0'
+}
 const partsPolicyTag = p => ({ FULL: 'success', LIMIT: 'warning', EXCLUDE: 'danger', CONSUMABLE_ONLY: 'info' }[p] || '')
 
 const trendChartOption = computed(() => {
@@ -525,44 +545,81 @@ async function saveContract() {
 const addInstrumentVisible = ref(false)
 const editCoverageVisible = ref(false)
 const editCoverageTarget = ref(null)
-const ciFormRef = ref(null)
 const ciSubmitting = ref(false)
+const addInstrumentTableRef = ref(null)
+const selectedAddInstrumentIds = ref([])
+const instrumentKeyword = ref('')
 const emptyCi = () => ({
   instrumentId: null, instrumentName: '', brand: '', model: '', serialNo: '',
   inspectionFreq: 2, inspectionReq: '', inspection2Freq: 0, inspection2Req: '',
   pmFreq: 1, pmReq: '', partsPolicy: 'FULL', partsLimitAmount: null, remark: ''
 })
 const ciForm = ref(emptyCi())
-const ciRules = {
-  instrumentId: [{ required: true, message: '请选择仪器', trigger: 'change' }],
-}
 const addableInstruments = computed(() => {
   const covered = new Set(instruments.value.map(x => x.instrumentId))
-  return customerInstruments.value.filter(i => !covered.has(i.id))
+  return customerInstruments.value.filter(i => i.status !== 0 && !covered.has(i.id))
+})
+const filteredAddableInstruments = computed(() => {
+  const kw = instrumentKeyword.value.trim().toLowerCase()
+  if (!kw) return addableInstruments.value
+  return addableInstruments.value.filter(i => instrumentSearchText(i).includes(kw))
 })
 
 async function openAddInstrument() {
   ciForm.value = emptyCi()
+  selectedAddInstrumentIds.value = []
+  instrumentKeyword.value = ''
   addInstrumentVisible.value = true
   if (!customerInstruments.value.length && c.value?.customerId) {
     try { customerInstruments.value = await http.get(`/customers/${c.value.customerId}/instruments`) } catch (_) {}
   }
+  await nextTick()
+  addInstrumentTableRef.value?.clearSelection()
 }
-function onInstrumentSelect(id) {
-  const inst = customerInstruments.value.find(i => i.id === id)
-  if (inst) {
-    ciForm.value.instrumentName = inst.instrumentName || inst.name || ''
-    ciForm.value.brand = inst.brand || ''
-    ciForm.value.model = inst.model || ''
-    ciForm.value.serialNo = inst.serialNo || ''
+
+function instrumentLabel(row) {
+  const name = row.instrumentName || row.name || ''
+  const brandModel = `${row.brand || ''} ${row.model || ''}`.trim()
+  return [name, brandModel].filter(Boolean).join(' · ') || '未命名仪器'
+}
+
+function instrumentSearchText(row) {
+  return [
+    row.instrumentName, row.name, row.brand, row.model,
+    row.serialNo, row.qrCode, row.category, row.assetNo,
+  ].filter(Boolean).join(' ').toLowerCase()
+}
+
+function onAddInstrumentSelectionChange(rows) {
+  selectedAddInstrumentIds.value = rows.map(r => r.id)
+}
+
+function toggleAddInstrument(row, _column, event) {
+  if (event?.target?.closest?.('.el-checkbox')) return
+  addInstrumentTableRef.value?.toggleRowSelection(row)
+}
+
+async function addSelectedInstruments() {
+  if (selectedAddInstrumentIds.value.length === 0) {
+    ElMessage.warning('请选择仪器')
+    return
   }
-}
-async function addInstrument() {
-  await ciFormRef.value.validate()
   ciSubmitting.value = true
   try {
-    await http.post(`/contracts/${c.value.id}/instruments`, ciForm.value)
-    ElMessage.success('已添加')
+    const payload = {
+      instrumentIds: selectedAddInstrumentIds.value,
+      inspectionFreq: ciForm.value.inspectionFreq,
+      inspectionReq: ciForm.value.inspectionReq,
+      inspection2Freq: ciForm.value.inspection2Freq,
+      inspection2Req: ciForm.value.inspection2Req,
+      pmFreq: ciForm.value.pmFreq,
+      pmReq: ciForm.value.pmReq,
+      partsPolicy: ciForm.value.partsPolicy,
+      partsLimitAmount: ciForm.value.partsLimitAmount,
+      remark: ciForm.value.remark,
+    }
+    const d = await http.post(`/contracts/${c.value.id}/instruments/batch`, payload)
+    ElMessage.success(`已添加 ${d.added} 台${d.skipped ? `，跳过 ${d.skipped} 台已存在` : ''}`)
     addInstrumentVisible.value = false
     instruments.value = await http.get(`/contracts/${c.value.id}/instruments`)
   } finally { ciSubmitting.value = false }
@@ -723,4 +780,13 @@ onMounted(load)
   color: var(--rms-c-text);
 }
 .section-head .el-button { font-weight: var(--rms-fw-medium); }
+.coverage-picker-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.coverage-terms-form {
+  margin-top: 4px;
+}
 </style>
