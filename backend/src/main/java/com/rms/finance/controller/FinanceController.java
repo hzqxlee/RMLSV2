@@ -22,7 +22,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @RestController
 @RequestMapping("/finance")
@@ -34,6 +36,7 @@ public class FinanceController {
     private final PaymentMapper paymentMapper;
     private final CustomerMapper customerMapper;
     private final JdbcTemplate jdbc;
+    private static final AtomicInteger INV_SEQ = new AtomicInteger(1);
 
     @Data public static class ReceivableRow {
         private Long customerId;
@@ -76,9 +79,15 @@ public class FinanceController {
     public R<Void> issueInvoice(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
         Invoice inv = invoiceMapper.selectById(id);
         if (inv == null) throw BizException.of(404, "发票不存在");
+        if (!"DRAFT".equals(inv.getStatus())) throw BizException.of(400, "Only DRAFT invoices can be issued");
         inv.setStatus("ISSUED");
         inv.setIssuedDate(LocalDate.now());
-        if (body != null && StringUtils.hasText(body.get("invoiceNo"))) inv.setInvoiceNo(body.get("invoiceNo"));
+        // 后端自动生成发票编号: FPyyMM-NNNN
+        if (!StringUtils.hasText(inv.getInvoiceNo())) {
+            String autoNo = "FP" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyMM"))
+                    + "-" + String.format("%04d", INV_SEQ.getAndIncrement());
+            inv.setInvoiceNo(autoNo);
+        }
         invoiceMapper.updateById(inv);
         return R.ok();
     }

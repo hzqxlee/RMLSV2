@@ -22,6 +22,9 @@
           </el-menu-item>
         </el-menu-item-group>
         <el-menu-item-group title="业务执行">
+          <el-menu-item v-if="canManage" index="/contracts">
+            <el-icon><Document /></el-icon><span>合同管理</span>
+          </el-menu-item>
           <el-menu-item index="/tasks">
             <el-icon><Tickets /></el-icon><span>服务任务</span>
           </el-menu-item>

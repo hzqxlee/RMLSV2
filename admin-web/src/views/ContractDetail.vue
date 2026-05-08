@@ -109,6 +109,63 @@
         </el-table-column>
       </el-table>
 
+      <!-- 成本台账 -->
+      <el-divider />
+      <div class="section-head"><span>成本台账</span></div>
+      <template v-if="ledger">
+        <el-row :gutter="16" class="kpi-row" style="margin-bottom:16px">
+          <el-col :span="4"><el-card><div class="kpi-label">已发生成本</div><div class="kpi-value" style="color:var(--rms-c-danger)">¥{{ formatMoney(ledger.totalCost) }}</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
+          <el-col :span="4"><el-card><div class="kpi-label">合同金额</div><div class="kpi-value">¥{{ formatMoney(ledger.contractAmount) }}</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
+          <el-col :span="4"><el-card><div class="kpi-label">预估毛利</div><div class="kpi-value" style="color:var(--rms-c-success)">¥{{ formatMoney(ledger.grossProfit) }}</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
+          <el-col :span="4"><el-card><div class="kpi-label">成本率</div><div class="kpi-value" :style="{color: ledger.costRatio > 80 ? 'var(--rms-c-danger)' : 'var(--rms-c-text)'}">{{ ledger.costRatio?.toFixed(1) || '0' }}%</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
+          <el-col :span="4"><el-card><div class="kpi-label">任务数</div><div class="kpi-value">{{ ledger.taskCount || 0 }}</div><div class="kpi-sub">已完成 {{ ledger.completedTaskCount || 0 }}</div></el-card></el-col>
+          <el-col :span="4"><el-card><div class="kpi-label">人工 / 配件 / 费用</div><div class="kpi-value" style="font-size:14px">¥{{ formatMoney(ledger.laborCost) }} / ¥{{ formatMoney(ledger.partsCostBear) }} / ¥{{ formatMoney(ledger.expenseCost) }}</div><div class="kpi-sub">&nbsp;</div></el-card></el-col>
+        </el-row>
+
+        <!-- 按仪器成本排行 -->
+        <h4>按仪器成本排行</h4>
+        <el-table :data="ledger.byInstrument || []" size="small" style="margin-bottom:16px">
+          <el-table-column label="品牌/型号" min-width="180">
+            <template #default="{row}">{{ row.brand }} {{ row.model }}</template>
+          </el-table-column>
+          <el-table-column prop="serialNo" label="序列号" width="140" />
+          <el-table-column prop="taskCount" label="任务数" width="80" align="center" />
+          <el-table-column prop="repairCount" label="维修" width="70" align="center" />
+          <el-table-column label="人工" width="100" align="right">
+            <template #default="{row}">¥{{ formatMoney(row.laborCost) }}</template>
+          </el-table-column>
+          <el-table-column label="配件" width="100" align="right">
+            <template #default="{row}">¥{{ formatMoney(row.partsCost) }}</template>
+          </el-table-column>
+          <el-table-column label="合计" width="110" align="right">
+            <template #default="{row}"><strong>¥{{ formatMoney(row.totalCost) }}</strong></template>
+          </el-table-column>
+        </el-table>
+
+        <!-- 月度趋势 -->
+        <h4>月度趋势</h4>
+        <div style="height:300px; margin-bottom:16px">
+          <v-chart :option="trendChartOption" autoresize style="height:100%; width:100%" />
+        </div>
+
+        <!-- 按工程师工时 -->
+        <h4>工程师工时</h4>
+        <el-table :data="ledger.byEngineer || []" size="small" style="margin-bottom:16px">
+          <el-table-column prop="engineerName" label="工程师" width="120" />
+          <el-table-column prop="taskCount" label="任务数" width="80" align="center" />
+          <el-table-column label="总工时" width="100" align="right">
+            <template #default="{row}">{{ row.totalHours?.toFixed(1) || '0' }}h</template>
+          </el-table-column>
+          <el-table-column label="工时成本" width="110" align="right">
+            <template #default="{row}">¥{{ formatMoney(row.laborCost) }}</template>
+          </el-table-column>
+          <el-table-column label="类型" width="80" align="center">
+            <template #default="{row}"><el-tag v-if="row.outsourced" size="small" type="warning">外协</el-tag><el-tag v-else size="small">自有</el-tag></template>
+          </el-table-column>
+        </el-table>
+      </template>
+      <el-empty v-else description="暂无成本数据" :image-size="60" />
+
       <el-divider />
       <h3>关联任务</h3>
       <el-table :data="tasks" size="small">
@@ -369,15 +426,21 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Document, UploadFilled, DocumentChecked, Edit, Plus, Upload, Download } from '@element-plus/icons-vue'
-import axios from 'axios'
-import http from '../api/http'
+import http, { httpGetBlob } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { contractTypeLabel, contractStatusLabel, contractStatusType } from '../constants/status'
+import { use } from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
+import { BarChart } from 'echarts/charts'
+import { TitleComponent, TooltipComponent, LegendComponent, GridComponent } from 'echarts/components'
+import VChart from 'vue-echarts'
+
+use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent])
 
 const route = useRoute()
 const auth = useAuthStore()
 const isBoss = computed(() => (auth.user?.roles || []).includes('BOSS'))
-const c = ref(null); const tasks = ref([]); const instruments = ref([]); const loading = ref(false)
+const c = ref(null); const tasks = ref([]); const instruments = ref([]); const loading = ref(false); const ledger = ref(null)
 const customerInstruments = ref([])
 
 const WARRANTY_MONTHS_OPTIONS = [1, 2, 3, 6, 9, 12, 18, 24, 36]
@@ -388,7 +451,25 @@ const statusTag = contractStatusType
 const fmtAmount = a => a == null ? '—' : Number(a).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const healthTag = v => v == null ? 'info' : (v >= 80 ? 'success' : v >= 60 ? 'warning' : 'danger')
 const partsPolicyLabel = p => ({ FULL: '全包', LIMIT: '限额', EXCLUDE: '自费', CONSUMABLE_ONLY: '仅耗材' }[p] || p || '—')
+const formatMoney = v => v == null ? '0' : Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 const partsPolicyTag = p => ({ FULL: 'success', LIMIT: 'warning', EXCLUDE: 'danger', CONSUMABLE_ONLY: 'info' }[p] || '')
+
+const trendChartOption = computed(() => {
+  const data = ledger.value?.monthlyTrend || []
+  if (!data.length) return {}
+  return {
+    tooltip: { trigger: 'axis' },
+    legend: { data: ['人工', '配件', '费用'], bottom: 0 },
+    grid: { left: 60, right: 20, top: 10, bottom: 40 },
+    xAxis: { type: 'category', data: data.map(d => d.month) },
+    yAxis: { type: 'value', axisLabel: { formatter: v => (v / 10000).toFixed(0) + '万' } },
+    series: [
+      { name: '人工', type: 'bar', stack: 'cost', data: data.map(d => Number(d.laborCost || 0)) },
+      { name: '配件', type: 'bar', stack: 'cost', data: data.map(d => Number(d.partsCost || 0)) },
+      { name: '费用', type: 'bar', stack: 'cost', data: data.map(d => Number(d.expenseCost || 0)) },
+    ],
+  }
+})
 
 const uploadUrl = computed(() => `/api/contracts/${route.params.id}/upload-signed`)
 const uploadHeaders = computed(() => auth.token ? { Authorization: `Bearer ${auth.token}` } : {})
@@ -403,6 +484,7 @@ const load = async () => {
   try {
     c.value = await http.get(`/contracts/${route.params.id}`)
     instruments.value = await http.get(`/contracts/${route.params.id}/instruments`)
+    ledger.value = await http.get(`/contracts/${route.params.id}/ledger`).catch(() => null)
     const t = await http.get('/tasks', { params: { size: 50 } })
     tasks.value = t.list.filter(x => x.contractId === Number(route.params.id))
   } finally { loading.value = false }
@@ -498,7 +580,7 @@ const importFileInput = ref(null)
 async function doExport() {
   exporting.value = true
   try {
-    const res = await axios.get(`/api/contracts/${route.params.id}/instruments/export`, { responseType: 'blob' })
+    const res = await httpGetBlob(`/contracts/${route.params.id}/instruments/export`)
     const blob = new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
     const name = (c.value?.contractNo || '合同') + '-覆盖仪器.xlsx'
     triggerDownload(blob, name)
@@ -533,17 +615,10 @@ async function doImport() {
   try {
     const fd = new FormData()
     fd.append('file', importFileRaw.value)
-    const res = await axios.post(`/api/contracts/${route.params.id}/instruments/import`, fd, {
-      headers: {
-        Authorization: `Bearer ${auth.token}`,
-        'Content-Type': 'multipart/form-data'
-      }
-    })
-    const d = res.data
-    if (d.code !== 0) { ElMessage.error(d.msg || '导入失败'); return }
-    importResult.value = d.data
-    if (d.data.errors.length === 0) {
-      ElMessage.success(`成功添加 ${d.data.added} 台仪器`)
+    const d = await http.post(`/contracts/${route.params.id}/instruments/import`, fd)
+    importResult.value = d
+    if (d.errors.length === 0) {
+      ElMessage.success(`成功添加 ${d.added} 台仪器`)
       load()
     }
   } catch (e) {
@@ -553,7 +628,7 @@ async function doImport() {
 
 async function downloadImportTemplate() {
   try {
-    const res = await axios.get(`/api/contracts/${route.params.id}/instruments/import-template`, { responseType: 'blob' })
+    const res = await httpGetBlob(`/contracts/${route.params.id}/instruments/import-template`)
     triggerDownload(new Blob([res.data]), '覆盖仪器导入模板.xlsx')
   } catch (e) { ElMessage.error('下载失败') }
 }
@@ -618,7 +693,7 @@ function onUploadError() { ElMessage.error('上传失败：网络或服务异常
 async function downloadSigned() {
   if (!c.value?.signedFileUrl) return
   const fname = signedFilename.value
-  const res = await axios.get(`/api${c.value.signedFileUrl}`, { responseType: 'blob' })
+  const res = await httpGetBlob(c.value.signedFileUrl)
   triggerDownload(res.data, fname)
 }
 
@@ -627,7 +702,7 @@ async function downloadDraft() {
   if (!c.value) return
   drafting.value = true
   try {
-    const res = await axios.get(`/api/contracts/${c.value.id}/draft-docx`, { responseType: 'blob' })
+    const res = await httpGetBlob(`/contracts/${c.value.id}/draft-docx`)
     triggerDownload(res.data, `${c.value.contractNo}-draft.docx`)
   } catch (e) {
     ElMessage.error('生成失败：' + (e?.message || '未知错误'))

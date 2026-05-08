@@ -16,6 +16,9 @@ http.interceptors.request.use(config => {
 // 响应拦截：统一解包 + 401 清理
 http.interceptors.response.use(
   res => {
+    if (res.config.responseType === 'blob' || res.config.responseType === 'arraybuffer') {
+      return res
+    }
     const d = res.data
     if (d && d.code !== 0) {
       ElMessage.error(d.msg || '请求失败')
@@ -39,5 +42,9 @@ http.interceptors.response.use(
     return Promise.reject(err)
   }
 )
+
+export const httpBlob = (config) => http.request({ ...config, responseType: 'blob' })
+export const httpPostBlob = (url, data, config = {}) => http.request({ ...config, url, data, method: 'post', responseType: 'blob' })
+export const httpGetBlob = (url, config = {}) => http.request({ ...config, url, method: 'get', responseType: 'blob' })
 
 export default http

@@ -35,6 +35,10 @@ public class AiGatewayClient {
         return postJson("/agent/diagnose", Map.of("brand", brand, "model", model, "symptom", symptom));
     }
 
+    public Map<String, Object> reportTask(String taskInfo) {
+        return postJson("/agent/report/task", Map.of("taskInfo", taskInfo));
+    }
+
     @SuppressWarnings("unchecked")
     public Map<String, Object> health() {
         return restTemplate.getForObject(baseUrl + "/health", Map.class);

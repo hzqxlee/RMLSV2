@@ -67,7 +67,7 @@
     </el-card>
 
     <el-card style="margin-top:16px">
-      <template #header><span>🤖 AI 维保风险提示</span></template>
+      <template #header><span>AI 维保风险提示</span></template>
       <div v-for="(r, i) in warnings" :key="i" class="warn-item">
         <el-tag size="small" :type="r.level">{{ r.prefix }}</el-tag>
         <span style="margin-left:8px">{{ r.text }}</span>

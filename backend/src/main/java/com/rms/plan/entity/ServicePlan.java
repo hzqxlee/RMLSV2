@@ -21,5 +21,10 @@ public class ServicePlan {
     private String status;
     private Long taskId;
     private Long scheduledEngineerId;
+    private LocalDate executionWindowStart;
+    private LocalDate executionWindowEnd;
+    private String skipReason;
+    private LocalDate actualDate;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

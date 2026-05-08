@@ -110,15 +110,18 @@ const loading = ref(false); const kanban = ref({}); const customers = ref([])
 const cols = [
   { key: 'NEW', label: '待派工', tone: 'warning' },
   { key: 'DISPATCHED', label: '已派工', tone: '' },
+  { key: 'EN_ROUTE', label: '在途中', tone: 'warning' },
   { key: 'ONSITE', label: '到场', tone: '' },
   { key: 'DIAGNOSED', label: '已诊断', tone: '' },
+  { key: 'QUOTING', label: '报价中', tone: 'warning' },
   { key: 'REPAIRING', label: '维修中', tone: 'primary' },
   { key: 'DONE', label: '完工', tone: 'success' },
   { key: 'VERIFIED', label: '已验收', tone: 'success' },
   { key: 'CLOSED', label: '已关闭', tone: 'info' },
+  { key: 'CANCELLED', label: '已取消', tone: 'danger' },
 ]
 const totalCount = computed(() => Object.values(kanban.value).reduce((s, l) => s + l.length, 0))
-const activeCount = computed(() => ['NEW','DISPATCHED','ONSITE','DIAGNOSED','REPAIRING'].reduce((s, k) => s + (kanban.value[k] || []).length, 0))
+const activeCount = computed(() => ['NEW','DISPATCHED','EN_ROUTE','ONSITE','DIAGNOSED','QUOTING','REPAIRING'].reduce((s, k) => s + (kanban.value[k] || []).length, 0))
 const doneCount = computed(() => ['DONE','VERIFIED','CLOSED'].reduce((s, k) => s + (kanban.value[k] || []).length, 0))
 const slaAlertCount = computed(() => {
   const now = new Date()
@@ -230,7 +233,9 @@ onMounted(async () => {
 </script>
 <style>
 .kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (min-width: 1200px) { .kanban { grid-template-columns: repeat(5, 1fr); } }
 @media (min-width: 1600px) { .kanban { grid-template-columns: repeat(8, 1fr); } }
+@media (min-width: 2000px) { .kanban { grid-template-columns: repeat(11, 1fr); } }
 .kan-col { background: var(--rms-c-bg-card); border-radius: 6px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); min-height: 350px; display: flex; flex-direction: column; }
 .kan-head { font-weight: 600; display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--rms-c-border); margin-bottom: 10px; color: var(--rms-c-text); font-size: 13px; }
 .kan-body { flex: 1; overflow-y: auto; }

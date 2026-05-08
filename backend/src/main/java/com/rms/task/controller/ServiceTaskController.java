@@ -16,6 +16,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.rms.cost.entity.TaskTimesheet;
+import com.rms.cost.mapper.TimesheetMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +33,7 @@ public class ServiceTaskController {
 
     private final ServiceTaskService service;
     private final TaskAttachmentService attachmentService;
+    private final TimesheetMapper timesheetMapper;
 
     @GetMapping
     public R<PageResult<TaskListVO>> list(
@@ -36,9 +42,10 @@ public class ServiceTaskController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long customerId,
             @RequestParam(required = false) Long engineerId,
+            @RequestParam(required = false) Long instrumentId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return R.ok(service.page(status, type, keyword, customerId, engineerId, page, size));
+        return R.ok(service.page(status, type, keyword, customerId, engineerId, instrumentId, page, size));
     }
 
     @GetMapping("/kanban")
@@ -84,12 +91,43 @@ public class ServiceTaskController {
         return R.ok();
     }
 
+    @PostMapping("/{id}/cancel")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> cancel(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
+        String reason = body == null ? "" : body.getOrDefault("reason", "");
+        service.cancel(id, reason);
+        return R.ok();
+    }
+
+    @PostMapping("/{id}/checkin")
+    public R<Void> checkin(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        String eventType = (String) body.get("eventType");
+        if (eventType == null || eventType.isBlank()) throw com.rms.common.BizException.of(400, "eventType 不能为空");
+        BigDecimal lng = body.get("lng") != null ? new BigDecimal(body.get("lng").toString()) : null;
+        BigDecimal lat = body.get("lat") != null ? new BigDecimal(body.get("lat").toString()) : null;
+        BigDecimal accuracy = body.get("accuracyMeters") != null ? new BigDecimal(body.get("accuracyMeters").toString()) : null;
+        String photoUrl = (String) body.get("photoUrl");
+        String note = (String) body.get("note");
+        service.checkin(id, eventType, lng, lat, accuracy, photoUrl, note);
+        return R.ok();
+    }
+
+    @GetMapping("/{id}/checkins")
+    public R<List<TaskTimesheet>> checkins(@PathVariable Long id) {
+        service.assertCanAccessTask(id);
+        return R.ok(timesheetMapper.selectList(
+                new LambdaQueryWrapper<TaskTimesheet>()
+                        .eq(TaskTimesheet::getTaskId, id)
+                        .orderByAsc(TaskTimesheet::getEventTime)));
+    }
+
     /** 上传任务附件(现场照片 / 客户签字 PNG 等)。返回相对 URL 如 /files/tasks/{id}/xxx.png。 */
     @PostMapping("/{id}/attachments")
     public R<String> uploadAttachment(
             @PathVariable Long id,
             @RequestPart("file") MultipartFile file,
             @RequestParam(required = false, defaultValue = "photo") String category) {
+        service.assertCanAccessTask(id);
         return R.ok(attachmentService.upload(id, category, file));
     }
 
@@ -97,6 +135,7 @@ public class ServiceTaskController {
     @GetMapping("/{id}/files/{filename}")
     public ResponseEntity<FileSystemResource> downloadAttachment(
             @PathVariable Long id, @PathVariable String filename) {
+        service.assertCanAccessTask(id);
         Path p = attachmentService.resolve(id, filename);
         HttpHeaders h = new HttpHeaders();
         String lower = filename.toLowerCase();

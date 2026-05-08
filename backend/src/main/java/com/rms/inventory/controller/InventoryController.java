@@ -2,17 +2,20 @@ package com.rms.inventory.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.rms.auth.AuthContext;
 import com.rms.auth.RequireRole;
 import com.rms.auth.Roles;
 import com.rms.common.BizException;
 import com.rms.common.PageResult;
 import com.rms.common.R;
+import com.rms.cost.service.TaskCostService;
 import com.rms.inventory.entity.Inventory;
 import com.rms.inventory.entity.InventoryFlow;
 import com.rms.inventory.entity.Parts;
 import com.rms.inventory.mapper.InventoryFlowMapper;
 import com.rms.inventory.mapper.InventoryMapper;
 import com.rms.inventory.mapper.PartsMapper;
+import com.rms.task.service.TaskAccessService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -34,6 +37,8 @@ public class InventoryController {
     private final InventoryMapper inventoryMapper;
     private final InventoryFlowMapper flowMapper;
     private final JdbcTemplate jdbc;
+    private final TaskCostService taskCostService;
+    private final TaskAccessService taskAccessService;
 
     @Data public static class PartsWithStock {
         private Parts parts;
@@ -71,10 +76,54 @@ public class InventoryController {
             items = items.stream().filter(PartsWithStock::isBelowSafety).toList();
         }
 
+        // 工程师不可见均价和成本
+        if (AuthContext.isEngineerOnly()) {
+            items.forEach(i -> { i.setAvgCost(null); });
+        }
+
         return R.ok(PageResult.of(p.getTotal(), items));
     }
 
+    @Transactional
+    @PostMapping("/parts")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Long> createPart(@RequestBody Parts part) {
+        if (!StringUtils.hasText(part.getName())) throw BizException.of(400, "配件名称不能为空");
+        if (part.getStatus() == null) part.setStatus(1);
+        partsMapper.insert(part);
+        return R.ok(part.getId());
+    }
+
+    @PutMapping("/parts/{id}")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> updatePart(@PathVariable Long id, @RequestBody Parts patch) {
+        Parts old = partsMapper.selectById(id);
+        if (old == null) throw BizException.of(404, "配件不存在");
+        if (StringUtils.hasText(patch.getName())) old.setName(patch.getName());
+        if (patch.getSku() != null) old.setSku(patch.getSku());
+        if (patch.getBrand() != null) old.setBrand(patch.getBrand());
+        if (patch.getCategory() != null) old.setCategory(patch.getCategory());
+        if (patch.getSpec() != null) old.setSpec(patch.getSpec());
+        if (patch.getUnit() != null) old.setUnit(patch.getUnit());
+        if (patch.getSafetyStock() != null) old.setSafetyStock(patch.getSafetyStock());
+        if (patch.getRemark() != null) old.setRemark(patch.getRemark());
+        partsMapper.updateById(old);
+        return R.ok();
+    }
+
+    @DeleteMapping("/parts/{id}")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> deletePart(@PathVariable Long id) {
+        if (partsMapper.selectById(id) == null) throw BizException.of(404, "配件不存在");
+        Long flowCount = flowMapper.selectCount(
+                new LambdaQueryWrapper<InventoryFlow>().eq(InventoryFlow::getItemId, id));
+        if (flowCount != null && flowCount > 0) throw BizException.of(400, "该配件有出入库流水，不能删除");
+        partsMapper.deleteById(id);
+        return R.ok();
+    }
+
     @GetMapping("/flows")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
     public R<PageResult<InventoryFlow>> listFlows(
             @RequestParam(required = false) String flowType,
             @RequestParam(required = false) Long itemId,
@@ -150,43 +199,22 @@ public class InventoryController {
 
     @Transactional
     @PostMapping("/out")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
     public R<Long> outbound(@RequestBody Map<String, Object> body) {
         Long partsId = Long.valueOf(body.get("partsId").toString());
         BigDecimal qty = new BigDecimal(body.get("qty").toString());
-        if (qty.signum() <= 0) throw BizException.of(400, "出库数量必须大于 0");
         Long taskId = body.get("taskId") == null ? null : Long.valueOf(body.get("taskId").toString());
+        if (taskId == null) throw BizException.of(400, "taskId is required for outbound parts usage");
         String owner = (String) body.getOrDefault("costOwner", "CONTRACT");
-        String refType = (String) body.getOrDefault("refType", taskId != null ? "TASK" : "MANUAL");
         String remark = (String) body.get("remark");
-
-        Parts parts = partsMapper.selectById(partsId);
-        if (parts == null) throw BizException.of(404, "配件不存在");
-
-        LambdaQueryWrapper<Inventory> iq = new LambdaQueryWrapper<>();
-        iq.eq(Inventory::getItemType, "PARTS").eq(Inventory::getItemId, partsId).last("LIMIT 1");
-        Inventory inv = inventoryMapper.selectOne(iq);
-        if (inv == null) throw BizException.of(400, "库存不存在");
-        if (inv.getQty().compareTo(qty) < 0) throw BizException.of(400, "库存不足");
-
-        InventoryFlow flow = new InventoryFlow();
-        flow.setItemType("PARTS"); flow.setItemId(partsId);
-        flow.setFlowType("OUT"); flow.setQty(qty);
-        flow.setUnitPrice(inv.getAvgCost());
-        flow.setTotalAmount(inv.getAvgCost().multiply(qty));
-        flow.setRefType(refType); flow.setTaskId(taskId);
-        flow.setCostOwner(owner);
-        flow.setOperatorName((String) body.getOrDefault("operatorName", "系统"));
-        flow.setRemark(remark);
-        flowMapper.insert(flow);
-
-        inv.setQty(inv.getQty().subtract(qty));
-        inv.setUpdatedAt(LocalDateTime.now());
-        inventoryMapper.updateById(inv);
-
-        return R.ok(flow.getId());
+        taskAccessService.requireCanAccess(taskId);
+        var me = AuthContext.current();
+        String operatorName = me != null ? me.realName() : null;
+        return R.ok(taskCostService.addPartsUsage(taskId, partsId, qty, owner, remark, operatorName));
     }
 
     @GetMapping("/stats")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
     public R<Map<String, Object>> stats() {
         Long partsCount = partsMapper.selectCount(null);
         // 直接让 DB 做 SUM(qty * COALESCE(avg_cost, 0)),避免把全量 inventory 拉到内存。

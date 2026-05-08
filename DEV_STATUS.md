@@ -1,8 +1,31 @@
 # RMSV2 开发进度快照
 
-**最后更新**：2026-04-17（v2 — 含 JWT 登录 + 多个新建表单 + coverage 服务等）
+**最后更新**：2026-05-08（Codex 审查修复交接版）
 
 > 会话重启后，让 Claude 先读这份文件即可快速接续。细节请对照 `memory/` 中的长期记忆。
+
+## 2026-05-08 Codex 交接（已完成）
+
+本轮按“逐行审查 + 直接修完”的方式处理了核心 bug、权限漏洞、逻辑断点和易用性问题。Claude Code 下次接手时请优先遵守下面这些新事实：
+
+- **ENGINEER 数据隔离已收口**：新增 `TaskAccessService`，工程师身份统一按 `engineer.id` 解析，不再把 `sys_user.id` 当工程师 ID。任务列表、详情、诊断、工时、验收、报价、成本、打卡、附件等任务子资源都要经过访问校验。
+- **任务分派支持主工程师 + 多工程师**：工程师可见范围是 `primary_engineer_id = me OR task_engineer.engineer_id = me`。新接口不能只按 `primary_engineer_id` 过滤。
+- **成本/库存链路已统一**：新增 `TaskCostService` 作为配件领用、库存流水、库存扣减、任务成本重算的唯一主路径。配件/耗材出库必须绑定任务；仓库出库 UI 已改为必选任务。
+- **费用审批会重算成本**：费用新增、审批、驳回后都会触发任务成本汇总，避免合同/客户毛利滞后。
+- **服务计划闭环已补齐**：合同生成巡检/PM 计划时会限制在合同起止日期内；计划生成的任务完成、核验或取消后会回写计划状态。
+- **合同/财务关键逻辑已修**：合同审批人以后端当前登录人为准；合同台账收入纳入包年合同金额；发票只能从 `DRAFT` 开票，已有发票号不再被覆盖。
+- **通知隐私已修**：普通用户只能看和标记自己的通知，BOSS/STAFF 才能查看他人通知。
+- **前端请求已统一**：admin-web 除 `src/api/http.js` 外不再直接使用 axios；blob 下载走 `httpBlob/httpGetBlob/httpPostBlob`，避免被 `R<T>` 解包破坏文件流。
+- **移动端字段已对齐后端**：诊断用 `finalCause/recurrenceRisk`，验收用 `customerSignerName/customerSignerPhone`；工程师费用列表不再从前端传 `engineerId`，由后端按当前账号隔离。
+- **任务状态已按 11 状态同步**：移动端状态常量补齐 `EN_ROUTE`、`QUOTING`。
+- **Flyway 已兼容 H2/MySQL**：`V19`-`V23` 移除了 `ADD COLUMN IF NOT EXISTS`、`CREATE INDEX IF NOT EXISTS`、`DATEADD` 等不兼容写法。
+
+已验证：
+
+- Backend：`backend/.\mvnw.cmd test` 通过，65 tests。
+- Admin Web：`admin-web/npm run build` 通过；`admin-web/npm test` 通过，2 tests。
+- AI Service：全局 `pytest` 不在 PATH，系统 Python 缺 pytest；使用 `ai-service/.venv/Scripts/python.exe -m pytest` 通过，2 passed / 3 skipped。
+- Mobile：本机 `mobile/node_modules` 和 `.bin/uni.cmd` 不存在，无法本地构建；代码层字段和接口已按后端约束修正。
 
 ## 当前运行状态
 
@@ -35,7 +58,7 @@ npm run dev &
 - ✅ **`com.rms.coverage.CoverageService`**：判定仪器是 AMC 在保 / 维修质保期内 / 无覆盖 — AI 报修和新建报修都用
 - ✅ **服务任务**：
   - `update()` 编辑接口（仅 NEW/DISPATCHED 可改 faultDesc/priority/isFree/contractId/remark/expectedArriveAt）
-  - ENGINEER 数据隔离：kanban 和 list 自动 `WHERE primary_engineer_id = me`，detail 越权 403
+  - ENGINEER 数据隔离：按 `engineer.id` 校验 `primary_engineer_id = me OR task_engineer.engineer_id = me`，detail/子资源越权 403
   - AI 报修必须命中已建档仪器 + 走覆盖判定
 - ✅ **库存领用**：`POST /api/cost/task/{id}/parts-usage` 一步完成（扣库存 + 写流水 + 写 task_parts_usage + 重算成本）
 - ✅ **采购**：approve/reject 改为 BOSS only；review 改为 BOSS/STAFF
@@ -58,7 +81,7 @@ npm run dev &
 - ✅ **服务任务**：新建报修 dialog（含覆盖检查 AMC/质保期提示） + 任务编辑 dialog
 - ✅ **任务详情**：到达/开始/结束打卡按钮 + 配件领用 dialog（联动库存）+ 差旅费用 dialog
 - ✅ **维保客户详情**：仪器清单批量勾选 + 二维码批量打印（含 3 种尺寸）
-- ✅ **仓库**：手动入库 + 手动出库 dialog
+- ✅ **仓库**：手动入库 + 绑定任务出库 dialog（出库不允许脱离任务）
 - ✅ **系统管理**：新增"合同配置" Tab（乙方信息 + 模板管理）
 
 ### 我（本会话）的最近改动
@@ -79,9 +102,9 @@ npm run dev &
 | 客户/站点/联系人 + 天眼查 | ✅ |
 | 仪器 + 型号主数据 | ✅ |
 | 合同（AMC/REPAIR/RELOCATION + 模板 + Word 初稿 + 签字 PDF） | ✅ |
-| 服务任务（9 状态机 + 派工 + 编辑 + ENGINEER 隔离 + AI 报修 + 覆盖判定） | ✅ |
+| 服务任务（11 状态机 + 派工 + 编辑 + ENGINEER 隔离 + AI 报修 + 覆盖判定） | ✅ |
 | 工程师 | ✅ |
-| 服务计划（查询） | ⚠ 自动生成引擎仍未做 |
+| 服务计划（自动生成 + 查询 + 任务完成/取消回写） | ✅ |
 | 采购申请（三级审批） | ✅ |
 | 库存（配件 + 流水 + 手动出入库 + 任务领用一步式） | ✅ |
 | 成本（timesheet + expense 含邮寄/其他 + parts_usage + 自动 summary） | ✅ |
@@ -93,7 +116,7 @@ npm run dev &
 | AI 网关 | ✅ |
 | 覆盖判定 CoverageService | ✅ |
 
-19 个集成测试历史是绿的（auth 加上后可能需要补 mock，下次确认）。
+65 个后端测试已通过（2026-05-08）。
 
 ### AI 服务（Python / FastAPI / 腾讯 LKE AP）
 
@@ -111,7 +134,6 @@ npm run dev &
 
 按文档对照（排除手机 App + 小程序）：
 
-- ❌ **服务计划自动生成引擎**（合同激活时铺全年巡检/PM）
 - ❌ **智能调度 Agent**（候选打分 + 推荐）
 - ❌ **RAG 向量检索**（Milvus + bge-large-zh），知识库目前只是 CRUD
 - ❌ **周期报告 Agent**（季度/年度报告自动生成）
@@ -124,13 +146,12 @@ npm run dev &
 
 ## 推荐下一步（按 ROI 排序）
 
-1. **服务计划自动生成引擎** — 合同激活时铺全年计划，真实体现 AMC 主营业务
-2. **报告 PDF 实际渲染** — Markdown → PDF（jsPDF/server-side WeasyPrint），政府客户核心诉求
-3. **采购链接解析** — AI 自动识别淘宝/咸鱼商品信息（替代手填），业务特色
-4. **NL2SQL Agent** — 老板自然语言查报表
-5. **MySQL + Docker 实际跑通** — 切到生产态部署
-6. **向量库 + RAG** — 诊断助手升级为有历史案例的 LLM
-7. **测试补全** — auth 加上后旧测试可能需要补 token，重新验证全绿
+1. **报告 PDF 实际渲染** — Markdown → PDF（jsPDF/server-side WeasyPrint），政府客户核心诉求
+2. **采购链接解析** — AI 自动识别淘宝/咸鱼商品信息（替代手填），业务特色
+3. **NL2SQL Agent** — 老板自然语言查报表
+4. **MySQL + Docker 实际跑通** — 切到生产态部署
+5. **向量库 + RAG** — 诊断助手升级为有历史案例的 LLM
+6. **测试补全** — 继续补移动端/关键权限场景自动化测试
 
 ## 关键陷阱（避免重蹈）
 

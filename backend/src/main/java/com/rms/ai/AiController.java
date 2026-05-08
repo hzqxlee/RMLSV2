@@ -127,4 +127,15 @@ public class AiController {
             throw BizException.of(502, "AI 诊断失败: " + e.getMessage());
         }
     }
+
+    @PostMapping("/report/task")
+    public R<Object> reportTask(@RequestBody Map<String, String> body) {
+        String taskInfo = body.getOrDefault("taskInfo", "");
+        if (taskInfo.isBlank()) throw BizException.of(400, "taskInfo 不能为空");
+        try {
+            return R.ok(ai.reportTask(taskInfo));
+        } catch (Exception e) {
+            throw BizException.of(502, "AI 报告生成失败: " + e.getMessage());
+        }
+    }
 }

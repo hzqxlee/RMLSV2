@@ -10,8 +10,10 @@ import com.rms.admin.mapper.AuditMapper;
 import com.rms.admin.mapper.DictMapper;
 import com.rms.admin.mapper.NotificationMapper;
 import com.rms.admin.mapper.SysParamMapper;
+import com.rms.auth.AuthContext;
 import com.rms.auth.RequireRole;
 import com.rms.auth.Roles;
+import com.rms.common.BizException;
 import com.rms.common.PageResult;
 import com.rms.common.R;
 import lombok.RequiredArgsConstructor;
@@ -74,7 +76,14 @@ public class AdminController {
     }
 
     @GetMapping("/notifications")
-    public R<List<Notification>> notifications(@RequestParam(defaultValue = "1") Long userId) {
+    public R<List<Notification>> notifications(@RequestParam(required = false) Long userId) {
+        var me = AuthContext.current();
+        if (me == null) throw BizException.of(401, "Not logged in");
+        if (!AuthContext.hasRole(Roles.BOSS) && !AuthContext.hasRole(Roles.STAFF)) {
+            userId = me.id();
+        } else if (userId == null) {
+            userId = me.id();
+        }
         LambdaQueryWrapper<Notification> qw = new LambdaQueryWrapper<>();
         qw.eq(Notification::getUserId, userId).orderByDesc(Notification::getId).last("LIMIT 30");
         return R.ok(notificationMapper.selectList(qw));
@@ -84,6 +93,12 @@ public class AdminController {
     public R<Void> markRead(@PathVariable Long id) {
         Notification n = notificationMapper.selectById(id);
         if (n != null) {
+            var me = AuthContext.current();
+            if (me == null) throw BizException.of(401, "Not logged in");
+            if (!AuthContext.hasRole(Roles.BOSS) && !AuthContext.hasRole(Roles.STAFF)
+                    && !me.id().equals(n.getUserId())) {
+                throw BizException.of(403, "No permission to modify this notification");
+            }
             n.setIsRead(1);
             n.setReadAt(java.time.LocalDateTime.now());
             notificationMapper.updateById(n);

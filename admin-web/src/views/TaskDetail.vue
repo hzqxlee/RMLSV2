@@ -30,17 +30,19 @@
               <b>操作 </b>
               <el-button v-if="canEdit" size="small" @click="openEdit"><el-icon><Edit /></el-icon>编辑</el-button>
               <el-button v-if="task.status==='NEW'" type="primary" size="small" @click="dispatchDlg = true">派工</el-button>
-              <el-button v-if="next(task.status)" size="small" @click="doTransition(next(task.status))">推进到 {{ statusLabel(next(task.status)) }}</el-button>
-              <el-button v-if="['DONE','VERIFIED','CLOSED'].includes(task.status)" size="small" type="success" @click="genReport" :loading="reportLoading">🤖 AI 生成服务报告</el-button>
-              <el-button size="small" @click="addTs('ARRIVE')"><el-icon><LocationInformation /></el-icon>到达打卡</el-button>
-              <el-button size="small" @click="addTs('START_WORK')"><el-icon><VideoPlay /></el-icon>开始打卡</el-button>
-              <el-button size="small" @click="addTs('LEAVE')"><el-icon><VideoPause /></el-icon>结束打卡</el-button>
+              <el-button v-for="ns in nextStatuses(task.status)" :key="ns" size="small" @click="doTransition(ns)">推进到 {{ statusLabel(ns) }}</el-button>
+              <el-button v-if="!['CLOSED','CANCELLED'].includes(task.status)" size="small" type="danger" @click="doCancel">取消任务</el-button>
+              <el-button v-if="['DONE','VERIFIED','CLOSED'].includes(task.status)" size="small" type="success" @click="genReport" :loading="reportLoading"><el-icon><Document /></el-icon>AI 生成服务报告</el-button>
+              <el-button v-if="task.status==='DISPATCHED'" size="small" type="warning" @click="doCheckin('DEPART')"><el-icon><Position /></el-icon>出发</el-button>
+              <el-button v-if="task.status==='EN_ROUTE'" size="small" type="warning" @click="doCheckin('ARRIVE')"><el-icon><LocationInformation /></el-icon>到达</el-button>
+              <el-button v-if="['ONSITE','DIAGNOSED','REPAIRING'].includes(task.status)" size="small" @click="doCheckin('START_WORK')"><el-icon><VideoPlay /></el-icon>开工</el-button>
+              <el-button v-if="['ONSITE','DIAGNOSED','REPAIRING'].includes(task.status)" size="small" @click="doCheckin('LEAVE')"><el-icon><VideoPause /></el-icon>离开</el-button>
             </div>
           </el-card>
 
           <!-- 成本卡 -->
           <el-card style="margin-top:16px" v-if="cost">
-            <template #header><span>💰 成本明细</span></template>
+            <template #header><span><el-icon><Money /></el-icon> 成本明细</span></template>
             <el-descriptions :column="4" border>
               <el-descriptions-item label="工时成本">¥ {{ fmtMoney(cost.summary?.laborCost) }}</el-descriptions-item>
               <el-descriptions-item label="配件承担">¥ {{ fmtMoney(cost.summary?.partsCostBear) }}</el-descriptions-item>
@@ -119,7 +121,7 @@
 
           <!-- 服务报告 -->
           <el-card v-if="reports.length" style="margin-top:16px">
-            <template #header><span>📄 服务报告</span></template>
+            <template #header><span><el-icon><Document /></el-icon> 服务报告</span></template>
             <el-collapse>
               <el-collapse-item v-for="r in reports" :key="r.id" :title="`v${r.version} · ${r.title} · ${fmt(r.generatedAt)}`" :name="r.id">
                 <pre style="white-space:pre-wrap; background: var(--rms-c-bg); padding:12px; border-radius:4px">{{ r.contentMd }}</pre>
@@ -127,10 +129,28 @@
               </el-collapse-item>
             </el-collapse>
           </el-card>
+
+          <!-- 工作日志 -->
+          <el-card style="margin-top:16px">
+            <template #header>
+              <span><el-icon><Memo /></el-icon> 工作日志</span>
+              <el-button size="small" type="primary" link style="float:right" @click="addWorklogDlg = true"><el-icon><Plus /></el-icon>添加</el-button>
+            </template>
+            <div v-if="worklogs.length === 0" style="text-align:center;padding:20px;color:var(--rms-c-text-weak)">暂无日志</div>
+            <el-timeline v-else>
+              <el-timeline-item v-for="w in worklogs" :key="w.id" :timestamp="fmt(w.createdAt)" placement="top">
+                <el-tag size="small" :type="worklogTypeTag(w.logType)">{{ worklogTypeLabel(w.logType) }}</el-tag>
+                <span v-if="w.content" style="margin-left:8px">{{ w.content }}</span>
+                <div v-if="w.fileUrl" style="margin-top:4px">
+                  <el-image v-if="w.fileUrl.match(/\.(jpg|png|jpeg|webp)$/i)" :src="w.fileUrl" style="width:120px;height:80px;border-radius:4px" fit="cover" :preview-src-list="[w.fileUrl]" />
+                </div>
+              </el-timeline-item>
+            </el-timeline>
+          </el-card>
         </el-col>
         <el-col :span="8">
           <el-card>
-            <template #header><span>🤖 AI 诊断助手</span></template>
+            <template #header><span><el-icon><Cpu /></el-icon> AI 诊断助手</span></template>
             <el-button v-if="task.instrumentId" type="primary" style="width:100%" :loading="aiLoading" @click="runDiagnose">让 AI 分析可能原因</el-button>
             <el-empty v-else description="未绑定仪器" :image-size="60" />
             <div v-if="diagnosis" style="margin-top:12px">
@@ -148,9 +168,70 @@
               <div style="color:var(--rms-c-text-weak); font-size:12px; margin-top:10px">预计工时 {{ diagnosis.estimatedHours }}h · {{ diagnosis.tokens }} tokens · {{ diagnosis.latencyMs }}ms</div>
             </div>
           </el-card>
+
+          <!-- 诊断记录 -->
+          <el-card style="margin-top:16px">
+            <template #header><span><el-icon><Search /></el-icon> 诊断记录</span></template>
+            <div v-if="diagnosisRecord">
+              <el-descriptions :column="1" size="small" border>
+                <el-descriptions-item label="症状">{{ diagnosisRecord.symptom || '—' }}</el-descriptions-item>
+                <el-descriptions-item label="最终原因">{{ diagnosisRecord.finalCause || '—' }}</el-descriptions-item>
+                <el-descriptions-item label="解决方案">{{ diagnosisRecord.solution || '—' }}</el-descriptions-item>
+                <el-descriptions-item label="复发风险">{{ diagnosisRecord.recurrenceRisk || '—' }}</el-descriptions-item>
+              </el-descriptions>
+            </div>
+            <el-empty v-else description="暂无诊断记录" :image-size="40" />
+          </el-card>
+
+          <!-- 报价 -->
+          <el-card style="margin-top:16px" v-if="quotation">
+            <template #header><span><el-icon><Tickets /></el-icon> 报价单 {{ quotation.quoteNo }}</span></template>
+            <el-descriptions :column="1" size="small" border>
+              <el-descriptions-item label="人工费">¥{{ fmtMoney(quotation.laborAmount) }}</el-descriptions-item>
+              <el-descriptions-item label="配件费">¥{{ fmtMoney(quotation.partsAmount) }}</el-descriptions-item>
+              <el-descriptions-item label="其他费">¥{{ fmtMoney(quotation.expenseAmount) }}</el-descriptions-item>
+              <el-descriptions-item label="总计"><b style="color:var(--rms-c-danger)">¥{{ fmtMoney(quotation.totalAmount) }}</b></el-descriptions-item>
+              <el-descriptions-item label="状态">
+                <el-tag size="small" :type="quotationStatusType(quotation.status)">{{ quotationStatusLabel(quotation.status) }}</el-tag>
+              </el-descriptions-item>
+            </el-descriptions>
+          </el-card>
+
+          <!-- 验收 -->
+          <el-card style="margin-top:16px" v-if="acceptance">
+            <template #header><span><el-icon><Check /></el-icon> 验收信息</span></template>
+            <el-descriptions :column="1" size="small" border>
+              <el-descriptions-item label="签字人">{{ acceptance.customerSignerName || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="电话">{{ acceptance.customerSignerPhone || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="评分">
+                <el-rate v-model="acceptance.rating" disabled show-score />
+              </el-descriptions-item>
+              <el-descriptions-item label="评价">{{ acceptance.comment || '—' }}</el-descriptions-item>
+            </el-descriptions>
+          </el-card>
         </el-col>
       </el-row>
     </div>
+
+    <!-- 添加工作日志弹窗 -->
+    <el-dialog v-model="addWorklogDlg" title="添加工作日志" width="500px">
+      <el-form label-width="60px">
+        <el-form-item label="类型">
+          <el-select v-model="worklogForm.logType" style="width:100%">
+            <el-option value="TEXT" label="文字" />
+            <el-option value="PHOTO" label="照片" />
+            <el-option value="CHECKIN" label="签到" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="内容">
+          <el-input v-model="worklogForm.content" type="textarea" :rows="3" placeholder="填写工作内容..." />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="addWorklogDlg = false">取消</el-button>
+        <el-button type="primary" @click="submitWorklog">提交</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="partsDlg" title="领用配件" width="520px">
       <el-form :model="partsForm" :rules="partsRules" ref="partsFormRef" label-width="90px">
@@ -254,8 +335,8 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { Edit, LocationInformation, VideoPlay, VideoPause, Plus } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Check, Cpu, Document, Edit, LocationInformation, Memo, Money, Plus, Position, Search, Tickets, VideoPlay, VideoPause } from '@element-plus/icons-vue'
 import http from '../api/http'
 import { useAuthStore } from '../stores/auth'
 import { taskTypeLabel, taskStatusLabel } from '../constants/status'
@@ -266,6 +347,8 @@ const task = ref(null); const cost = ref(null); const reports = ref([]); const e
 const loading = ref(false); const dispatchDlg = ref(false); const pickEngineer = ref(null)
 const diagnosis = ref(null); const aiLoading = ref(false); const reportLoading = ref(false)
 const addExpenseDlg = ref(false); const expense = reactive({ expenseType: 'TOLL', amount: '0', remark: '' })
+const worklogs = ref([]); const addWorklogDlg = ref(false); const worklogForm = reactive({ logType: 'TEXT', content: '' })
+const diagnosisRecord = ref(null); const quotation = ref(null); const acceptance = ref(null)
 const editDlg = ref(false); const editSaving = ref(false)
 const editForm = reactive({ faultDesc: '', priority: 'NORMAL', isFree: 0, contractId: null, expectedArriveAt: '', remark: '' })
 const partsDlg = ref(false); const partsSaving = ref(false); const partsList = ref([])
@@ -296,6 +379,15 @@ const expenseGroupTagType = t => {
 }
 
 const fmtMoney = v => Number(v || 0).toFixed(2)
+const worklogTypeLabel = t => ({ TEXT: '文字', PHOTO: '照片', VIDEO: '视频', CHECKIN: '签到' }[t] || t)
+const worklogTypeTag = t => ({ TEXT: 'info', PHOTO: 'success', VIDEO: 'warning', CHECKIN: 'primary' }[t] || '')
+const quotationStatusLabel = s => ({ DRAFT: '草稿', SENT: '已发送', CUSTOMER_APPROVED: '客户已确认', REJECTED: '已驳回' }[s] || s)
+const quotationStatusType = s => ({ DRAFT: 'info', SENT: 'warning', CUSTOMER_APPROVED: 'success', REJECTED: 'danger' }[s] || '')
+const submitWorklog = async () => {
+  if (!worklogForm.content && worklogForm.logType === 'TEXT') { ElMessage.warning('请输入内容'); return }
+  await http.post(`/tasks/${task.value.id}/worklogs`, { logType: worklogForm.logType, content: worklogForm.content })
+  ElMessage.success('已添加'); addWorklogDlg.value = false; worklogForm.content = ''; load()
+}
 const sumExpenseByTypes = (types) => {
   const list = (cost.value?.expenses || []).filter(e => e.approvalStatus === 'APPROVED' && types.includes(e.expenseType))
   return list.reduce((s, e) => s + Number(e.amount || 0), 0)
@@ -367,7 +459,17 @@ const typeLabel = taskTypeLabel
 const statusLabel = taskStatusLabel
 const sourceLabel = s => ({ CUSTOMER: '客户来电', QR: '扫码自助', PLAN: '计划自动', STAFF: '后勤录入', PROACTIVE: '工程师发现' }[s] || s)
 const fmt = iso => iso ? new Date(iso).toLocaleString('zh-CN') : ''
-const next = s => ({ DISPATCHED: 'ONSITE', ONSITE: 'DIAGNOSED', DIAGNOSED: 'REPAIRING', REPAIRING: 'DONE', DONE: 'VERIFIED', VERIFIED: 'CLOSED' }[s])
+const NEXT_MAP = {
+  DISPATCHED: ['EN_ROUTE', 'ONSITE'],
+  EN_ROUTE: ['ONSITE'],
+  ONSITE: ['DIAGNOSED'],
+  DIAGNOSED: ['REPAIRING', 'QUOTING'],
+  QUOTING: ['REPAIRING', 'CLOSED'],
+  REPAIRING: ['DONE', 'ONSITE'],
+  DONE: ['VERIFIED'],
+  VERIFIED: ['CLOSED'],
+}
+const nextStatuses = s => NEXT_MAP[s] || []
 
 const load = async () => {
   loading.value = true
@@ -377,6 +479,10 @@ const load = async () => {
     engineers.value = await http.get('/engineers')
     try { cost.value = await http.get(`/cost/task/${id}`) } catch (e) { cost.value = null }
     try { reports.value = await http.get(`/reports/task/${id}`) } catch (e) { reports.value = [] }
+    try { worklogs.value = await http.get(`/tasks/${id}/worklogs`) } catch (e) { worklogs.value = [] }
+    try { diagnosisRecord.value = await http.get(`/tasks/${id}/diagnosis`) } catch (e) { diagnosisRecord.value = null }
+    try { quotation.value = await http.get(`/tasks/${id}/quotation`) } catch (e) { quotation.value = null }
+    try { acceptance.value = await http.get(`/tasks/${id}/acceptance`) } catch (e) { acceptance.value = null }
   } finally { loading.value = false }
 }
 
@@ -388,6 +494,13 @@ const doDispatch = async () => {
 const doTransition = async (toStatus) => {
   await http.post(`/tasks/${task.value.id}/transition`, { toStatus }); ElMessage.success('状态已推进'); load()
 }
+const doCancel = async () => {
+  try {
+    const { value } = await ElMessageBox.prompt('请输入取消原因', '取消任务', { inputType: 'textarea', confirmButtonText: '确认取消', cancelButtonText: '放弃', type: 'warning' })
+    await http.post(`/tasks/${task.value.id}/cancel`, { reason: value || '' })
+    ElMessage.success('已取消'); load()
+  } catch { /* user cancelled prompt */ }
+}
 const runDiagnose = async () => {
   aiLoading.value = true
   try {
@@ -397,9 +510,9 @@ const runDiagnose = async () => {
     diagnosis.value = resp.data
   } catch (e) { ElMessage.error('AI 诊断失败') } finally { aiLoading.value = false }
 }
-const eventLabel = e => ({ ARRIVE: '到达打卡', START_WORK: '开始打卡', LEAVE: '结束打卡', PAUSE: '暂停', RESUME: '继续' }[e] || e)
-const addTs = async (eventType) => {
-  await http.post(`/cost/task/${task.value.id}/timesheet`, { eventType, engineerId: task.value.primaryEngineerId || 1, source: 'MANUAL' })
+const eventLabel = e => ({ DEPART: '出发', ARRIVE: '到达', START_WORK: '开工', LEAVE: '离开', PAUSE: '暂停', RESUME: '继续' }[e] || e)
+const doCheckin = async (eventType) => {
+  await http.post(`/tasks/${task.value.id}/checkin`, { eventType })
   ElMessage.success('已' + eventLabel(eventType)); load()
 }
 const doAddExpense = async () => {

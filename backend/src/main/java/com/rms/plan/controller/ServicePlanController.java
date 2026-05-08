@@ -1,28 +1,19 @@
 package com.rms.plan.controller;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.rms.auth.AuthContext;
 import com.rms.auth.RequireRole;
 import com.rms.auth.Roles;
+import com.rms.common.PageResult;
 import com.rms.common.R;
-import com.rms.contract.entity.Contract;
-import com.rms.contract.mapper.ContractMapper;
-import com.rms.customer.entity.Customer;
-import com.rms.customer.mapper.CustomerMapper;
-import com.rms.engineer.entity.Engineer;
-import com.rms.engineer.mapper.EngineerMapper;
-import com.rms.instrument.entity.Instrument;
-import com.rms.instrument.mapper.InstrumentMapper;
-import com.rms.plan.entity.ServicePlan;
-import com.rms.plan.mapper.ServicePlanMapper;
+import com.rms.plan.service.ServicePlanService;
+import com.rms.task.service.TaskAccessService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/service-plans")
@@ -30,11 +21,8 @@ import java.util.List;
 @RequireRole({Roles.BOSS, Roles.STAFF, Roles.ENGINEER})
 public class ServicePlanController {
 
-    private final ServicePlanMapper mapper;
-    private final CustomerMapper customerMapper;
-    private final ContractMapper contractMapper;
-    private final InstrumentMapper instrumentMapper;
-    private final EngineerMapper engineerMapper;
+    private final ServicePlanService service;
+    private final TaskAccessService taskAccessService;
 
     @Data
     public static class PlanVO {
@@ -50,48 +38,74 @@ public class ServicePlanController {
         private String status;
         private Long scheduledEngineerId;
         private String scheduledEngineerName;
+        private Long taskId;
+        private String taskNo;
+        private LocalDate executionWindowStart;
+        private LocalDate executionWindowEnd;
     }
 
     @GetMapping
-    public R<List<PlanVO>> list(
+    public R<PageResult<PlanVO>> list(
             @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to,
-            @RequestParam(required = false) String status) {
-        LambdaQueryWrapper<ServicePlan> qw = new LambdaQueryWrapper<>();
-        if (from != null) qw.ge(ServicePlan::getPlannedDate, from);
-        if (to != null) qw.le(ServicePlan::getPlannedDate, to);
-        if (status != null && !status.isBlank()) qw.eq(ServicePlan::getStatus, status);
-        qw.orderByAsc(ServicePlan::getPlannedDate);
-        return R.ok(mapper.selectList(qw).stream().map(this::toVO).toList());
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long engineerId,
+            @RequestParam(required = false) Long contractId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        // 工程师只能看自己 engineer.id 绑定的计划，不能用 sys_user.id 过滤。
+        if (AuthContext.isEngineerOnly()) {
+            engineerId = taskAccessService.currentEngineerIdIfEngineerOnly();
+        }
+        return R.ok(service.list(from, to, status, engineerId, contractId, page, size));
     }
 
-    private PlanVO toVO(ServicePlan p) {
-        PlanVO v = new PlanVO();
-        v.setId(p.getId());
-        v.setContractId(p.getContractId());
-        v.setInstrumentId(p.getInstrumentId());
-        v.setPlanType(p.getPlanType());
-        v.setPlannedDate(p.getPlannedDate());
-        v.setStatus(p.getStatus());
-        v.setScheduledEngineerId(p.getScheduledEngineerId());
+    @GetMapping("/my-upcoming")
+    public R<List<PlanVO>> myUpcoming(@RequestParam(defaultValue = "30") int days) {
+        var me = AuthContext.current();
+        if (me == null) return R.ok(List.of());
+        if (AuthContext.isEngineerOnly()) {
+            Long engineerId = taskAccessService.currentEngineerIdIfEngineerOnly();
+            if (engineerId == null) return R.ok(List.of());
+            return R.ok(service.getUpcomingByEngineer(engineerId, days));
+        }
+        return R.ok(service.list(LocalDate.now(), LocalDate.now().plusDays(days),
+                "PENDING,SCHEDULED", null, null, 1, 200).getList());
+    }
 
-        if (p.getContractId() != null) {
-            Contract c = contractMapper.selectById(p.getContractId());
-            if (c != null) {
-                v.setContractNo(c.getContractNo());
-                v.setCustomerId(c.getCustomerId());
-                Customer cust = customerMapper.selectById(c.getCustomerId());
-                if (cust != null) v.setCustomerName(cust.getShortName() != null ? cust.getShortName() : cust.getName());
-            }
-        }
-        if (p.getInstrumentId() != null) {
-            Instrument i = instrumentMapper.selectById(p.getInstrumentId());
-            if (i != null) v.setInstrumentLabel(i.getBrand() + " " + i.getModel());
-        }
-        if (p.getScheduledEngineerId() != null) {
-            Engineer e = engineerMapper.selectById(p.getScheduledEngineerId());
-            if (e != null) v.setScheduledEngineerName(e.getRealName());
-        }
-        return v;
+    @PostMapping("/{id}/assign")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> assignEngineer(@PathVariable Long id, @RequestBody Map<String, Long> body) {
+        service.assignEngineer(id, body.get("engineerId"));
+        return R.ok();
+    }
+
+    @PostMapping("/{id}/generate-task")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Map<String, Long>> generateTask(@PathVariable Long id) {
+        Long taskId = service.generateTask(id);
+        return R.ok(Map.of("taskId", taskId));
+    }
+
+    @PostMapping("/batch-generate-tasks")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Map<String, List<Long>>> batchGenerateTasks(@RequestBody Map<String, List<Long>> body) {
+        List<Long> taskIds = service.batchGenerateTasks(body.get("ids"));
+        return R.ok(Map.of("taskIds", taskIds));
+    }
+
+    @PostMapping("/{id}/skip")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> skip(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        service.skipPlan(id, body.get("reason"));
+        return R.ok();
+    }
+
+    @PutMapping("/{id}/reschedule")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> reschedule(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        LocalDate newDate = LocalDate.parse(body.get("plannedDate").toString());
+        service.reschedulePlan(id, newDate);
+        return R.ok();
     }
 }

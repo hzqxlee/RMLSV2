@@ -24,6 +24,16 @@ A secondary `mobile/` directory contains a uni-app (dcloudio) project targeting 
 
 Status snapshot and priority ordering: read [DEV_STATUS.md](DEV_STATUS.md) first when resuming work.
 
+## 2026-05-08 Codex Handoff
+
+- Task access now goes through `TaskAccessService`. Engineer identity is `engineer.id`, never `sys_user.id`.
+- Task child resources (diagnosis, worklog, acceptance, quotation, cost, checkins, attachments) must verify task access before reading or writing.
+- Cost recompute and task parts issue are centralized in `TaskCostService`; approving/rejecting expenses must recompute the task summary.
+- Parts/consumables outbound must reference a task. `Warehouse.vue` calls `/cost/task/{taskId}/parts-usage`; `/inventory/out` is only a restricted compatibility wrapper that also requires `taskId`.
+- Service plan tasks now write back to the source plan when completed, verified, or cancelled.
+- Flyway migrations `V19`-`V23` were made H2/MySQL compatible. Avoid `IF NOT EXISTS` on indexes/add columns and use `TIMESTAMPADD` instead of `DATEADD`.
+- Mobile payloads use backend field names `finalCause`, `recurrenceRisk`, `customerSignerName`, and `customerSignerPhone`.
+
 ## Common Commands
 
 ### Backend (from `backend/`)
@@ -32,7 +42,7 @@ Status snapshot and priority ordering: read [DEV_STATUS.md](DEV_STATUS.md) first
 
 ```bash
 ./mvnw spring-boot:run      # dev server on :8080 (H2 in-memory, Flyway auto-migrates)
-./mvnw test                 # integration tests (55+ @Test methods across 7 test classes)
+./mvnw test                 # integration tests (65 @Test methods across 7 test classes)
 ./mvnw test -Dtest=CustomerApiTests                      # one class
 ./mvnw test -Dtest=CustomerApiTests#listCustomers_returnsSeeded   # one method
 ./mvnw package              # → target/rms-backend-0.1.0-SNAPSHOT.jar
@@ -117,7 +127,7 @@ Each domain package follows the same `controller/ service/ mapper/ entity/ dto/`
 | `contract` | Contract (AMC / REPAIR / RELOCATION) with parameterized SLA/inspection/consumables — **not hardcoded** |
 | `task` | Service task — the state machine core (see below) |
 | `engineer` | Engineer master; externals carried as `is_outsourced` flag, not a separate role |
-| `plan` | Service plan (inspection/PM) + calendar endpoint; **auto-generation engine TODO** |
+| `plan` | Service plan (inspection/PM) + calendar endpoint + auto-generation engine |
 | `inventory` | parts + inventory_tx in/out ledger |
 | `procurement` | 3-level approval: apply (engineer) → review (staff) → approve (boss) → purchase → receive |
 | `cost` | timesheet + expense + parts_usage + auto-rolled cost_summary |
@@ -134,9 +144,9 @@ Each domain package follows the same `controller/ service/ mapper/ entity/ dto/`
 
 ### Service task state machine
 
-9 states, driven through `POST /api/tasks/{id}/transition` with `{ toStatus }`. Core flow:
+11 states, driven through `POST /api/tasks/{id}/transition` with `{ toStatus }`. Core flow:
 
-`NEW → DISPATCHED → ONSITE → DIAGNOSED → REPAIRING → DONE → VERIFIED → CLOSED` (+ `CANCELLED` side-exit)
+`NEW → DISPATCHED → EN_ROUTE → ONSITE → DIAGNOSED → QUOTING → REPAIRING → DONE → VERIFIED → CLOSED` (+ `CANCELLED` side-exit)
 
 `POST /api/tasks/{id}/dispatch` with `{ engineerId }` is the transition into `DISPATCHED`. A task can have multiple engineers via `task_engineer` (many-to-many) — cost rollup assumes this. `source` tracks origin (AI intake, customer scan, staff entry).
 
@@ -172,7 +182,7 @@ FastAPI app exposing:
 - `src/App.vue` — global layout **and** the design-token stylesheet (see UI rules below).
 - `src/views/*.vue` — one file per menu entry; list pages pair with a `*Detail.vue` sibling.
 - `src/api/http.js` — the only axios instance; views call `http.get/post` directly, no per-domain client modules.
-- `src/constants/status.js` — centralized enum→Chinese label + tag color mappings (task 9 states, contract, invoice, purchase, plan, doc type, role). New views should import from here; older views may still have inline maps.
+- `src/constants/status.js` — centralized enum→Chinese label + tag color mappings (task 11 states, contract, invoice, purchase, plan, doc type, role). New views should import from here; older views may still have inline maps.
 - `src/stores/auth.js` — the only Pinia store (JWT + user info); no per-domain stores.
 
 ### UI rules (user-enforced, do not regress)
@@ -193,11 +203,11 @@ Three internal roles only: `BOSS` / `STAFF` / `ENGINEER`. `CUSTOMER` is a mini-p
 
 Auth **is** wired: `POST /api/auth/login` returns a JWT, `JwtFilter` validates `Authorization: Bearer <token>` on every request (whitelist: `/auth/login`, `/h2-console/**`), `RoleCheckInterceptor` enforces `@RequireRole(Roles.BOSS, …)` on handlers, and `AuthContext.currentUser()` pulls the `UserPrincipal` out of request attributes. The filter can be disabled via `app.auth.enabled=false` (useful for tests), but production code should assume it is on.
 
-Data-isolation rules (engineer sees only their own tasks via `primary_engineer_id = me OR task_engineer.engineer_id = me`; customer sees only their `customer_id`) are a **design contract, not fully enforced** — when adding list endpoints, build the column-level filter from `AuthContext` rather than returning everything.
+Data-isolation rules: engineer sees only tasks where `primary_engineer_id = me OR task_engineer.engineer_id = me`, with `me` resolved as `engineer.id`. `TaskAccessService` enforces this for task detail and child resources; new task-related endpoints must call it. Customer access remains scoped by `customer_id` wherever customer-facing endpoints are added.
 
 ### Cost-accounting invariant
 
-Every task cost must be decomposable to: labor (own-rate vs outsourced-rate), parts (contract-covered vs customer-paid), consumables, travel, outsourcing fees, misc. Parts/consumables out-of-warehouse must always reference a task — nothing "floats" without a task link. The rollup path `task cost → contract cost → customer cost → engineer utilization → margin` is the user's explicit business requirement; don't shortcut it when adding new cost sources.
+Every task cost must be decomposable to: labor (own-rate vs outsourced-rate), parts (contract-covered vs customer-paid), consumables, travel, outsourcing fees, misc. Parts/consumables out-of-warehouse must always reference a task — nothing "floats" without a task link. `TaskCostService.addPartsUsage` is the canonical path for task parts issue, stock deduction, inventory flow, and cost recompute. The rollup path `task cost → contract cost → customer cost → engineer utilization → margin` is the user's explicit business requirement; don't shortcut it when adding new cost sources.
 
 ## Working conventions
 

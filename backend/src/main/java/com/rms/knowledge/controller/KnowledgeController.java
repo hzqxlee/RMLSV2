@@ -61,6 +61,31 @@ public class KnowledgeController {
         return R.ok(doc.getId());
     }
 
+    @PutMapping("/docs/{id}")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> update(@PathVariable Long id, @RequestBody KnowledgeDoc patch) {
+        KnowledgeDoc old = mapper.selectById(id);
+        if (old == null) throw BizException.of(404, "文档不存在");
+        if (StringUtils.hasText(patch.getTitle())) old.setTitle(patch.getTitle());
+        if (StringUtils.hasText(patch.getDocType())) old.setDocType(patch.getDocType());
+        if (patch.getBrand() != null) old.setBrand(patch.getBrand());
+        if (patch.getModel() != null) old.setModel(patch.getModel());
+        if (patch.getCategory() != null) old.setCategory(patch.getCategory());
+        if (patch.getFaultTags() != null) old.setFaultTags(patch.getFaultTags());
+        if (patch.getSummary() != null) old.setSummary(patch.getSummary());
+        if (patch.getContent() != null) old.setContent(patch.getContent());
+        mapper.updateById(old);
+        return R.ok();
+    }
+
+    @DeleteMapping("/docs/{id}")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> delete(@PathVariable Long id) {
+        if (mapper.selectById(id) == null) throw BizException.of(404, "文档不存在");
+        mapper.deleteById(id);
+        return R.ok();
+    }
+
     @PostMapping("/docs/{id}/feature")
     @RequireRole({Roles.BOSS, Roles.STAFF})
     public R<Void> feature(@PathVariable Long id) {

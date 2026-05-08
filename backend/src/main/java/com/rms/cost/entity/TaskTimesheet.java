@@ -20,5 +20,7 @@ public class TaskTimesheet {
     private BigDecimal lat;
     private String source;
     private String note;
+    private java.math.BigDecimal accuracyMeters;
+    private String photoUrl;
     private LocalDateTime createdAt;
 }

@@ -11,7 +11,7 @@
           <text>老板台</text>
           <text v-if="bossBadge > 0" class="badge">{{ bossBadge > 99 ? '99+' : bossBadge }}</text>
         </view>
-        <view class="profile-entry" @click="goProfile">我的</view>
+        <!-- 我的 已移至底部 TabBar -->
       </view>
     </view>
 

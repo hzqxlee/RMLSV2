@@ -18,7 +18,7 @@
           <el-option value="REJECTED" label="已拒绝" />
         </el-select>
         <div class="spacer"></div>
-        <el-button type="primary" size="small" @click="showNew = true">🤖 新建采购申请</el-button>
+        <el-button type="primary" size="small" @click="showNew = true">新建采购申请</el-button>
       </div>
       <el-table :data="list" size="small" @row-click="open">
         <el-table-column type="expand">
@@ -107,7 +107,7 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="showNew" title="🤖 新建采购申请（粘贴电商链接）" width="820px">
+    <el-dialog v-model="showNew" title="新建采购申请（粘贴电商链接）" width="820px">
       <el-alert type="info" :closable="false" style="margin-bottom:10px">
         粘贴淘宝 / 咸鱼 / 京东链接。当前手动填写数据演示流程（未来 AI 会自动解析商品信息）。
       </el-alert>

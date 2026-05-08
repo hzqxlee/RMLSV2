@@ -16,6 +16,7 @@ public class ServiceTask {
     private String taskNo;
     private String taskType;
     private String source;
+    private String sourceRef;
     private Long contractId;
     private Long customerId;
     private Long siteId;
@@ -36,6 +37,9 @@ public class ServiceTask {
     private String aiIntakeRaw;
     private String aiDiagnosisRaw;
     private String remark;
+    private LocalDateTime cancelledAt;
+    private String cancelledReason;
+    private String quotationStatus;  // DRAFT/SENT/APPROVED/REJECTED
     private Long createdBy;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

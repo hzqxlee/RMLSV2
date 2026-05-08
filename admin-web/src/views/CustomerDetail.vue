@@ -5,6 +5,10 @@
       <h2 style="margin:0" v-if="customer">{{ customer.name }}</h2>
     </div>
     <el-card v-if="customer">
+      <template #header>
+        <span>基本信息</span>
+        <el-button v-if="auth.canManage" size="small" type="primary" link style="float:right" @click="openEditCustomer"><el-icon><Edit /></el-icon>编辑</el-button>
+      </template>
       <el-descriptions :column="3" border>
         <el-descriptions-item label="信用代码">{{ customer.creditCode || '—' }}</el-descriptions-item>
         <el-descriptions-item label="级别">{{ customer.customerLevel || '—' }}</el-descriptions-item>
@@ -126,6 +130,16 @@
                 <el-button size="small" link type="primary" @click.stop="$router.push(`/tasks/${row.id}`)">详情</el-button>
               </template>
             </el-table-column>
+          </el-table>
+        </el-tab-pane>
+        <el-tab-pane label="联系人" name="contact">
+          <div v-if="contacts.length === 0" style="text-align:center;padding:20px;color:var(--rms-c-text-weak)">暂无联系人</div>
+          <el-table v-else :data="contacts" size="small">
+            <el-table-column prop="name" label="姓名" width="100" />
+            <el-table-column prop="phone" label="电话" width="140" />
+            <el-table-column prop="role" label="职务" width="100" />
+            <el-table-column prop="email" label="邮箱" />
+            <el-table-column prop="remark" label="备注" show-overflow-tooltip />
           </el-table>
         </el-tab-pane>
       </el-tabs>
@@ -382,6 +396,26 @@
         <el-button @click="importVisible = false">关闭</el-button>
       </template>
     </el-dialog>
+
+    <!-- 编辑客户 -->
+    <el-dialog v-model="editCustomerDlg" title="编辑客户信息" width="600px">
+      <el-form :model="editCustomerForm" label-width="90px">
+        <el-row :gutter="12">
+          <el-col :span="12"><el-form-item label="客户名称"><el-input v-model="editCustomerForm.name" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="简称"><el-input v-model="editCustomerForm.shortName" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="信用代码"><el-input v-model="editCustomerForm.creditCode" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="行业"><el-input v-model="editCustomerForm.industry" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="区域代码"><el-input v-model="editCustomerForm.region" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="区域名称"><el-input v-model="editCustomerForm.regionName" /></el-form-item></el-col>
+          <el-col :span="24"><el-form-item label="地址"><el-input v-model="editCustomerForm.address" /></el-form-item></el-col>
+          <el-col :span="24"><el-form-item label="开票抬头"><el-input v-model="editCustomerForm.invoiceTitle" /></el-form-item></el-col>
+        </el-row>
+      </el-form>
+      <template #footer>
+        <el-button @click="editCustomerDlg = false">取消</el-button>
+        <el-button type="primary" :loading="editCustomerSaving" @click="saveEditCustomer">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 <script setup>
@@ -389,8 +423,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Document, Phone, Download, Upload, UploadFilled } from '@element-plus/icons-vue'
-import axios from 'axios'
-import http from '../api/http'
+import http, { httpGetBlob, httpPostBlob } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 
 const route = useRoute()
@@ -400,8 +433,12 @@ const customer = ref(null)
 const instruments = ref([])
 const contracts = ref([])
 const tasks = ref([])
+const contacts = ref([])
 const tab = ref('contract')
 const loading = ref(false)
+const editCustomerDlg = ref(false)
+const editCustomerForm = ref({})
+const editCustomerSaving = ref(false)
 
 const typeLabelMap = { AMC: '年保', REPAIR: '维修', RELOCATION: '搬迁' }
 const typeLabel = t => typeLabelMap[t] || t || '—'
@@ -458,6 +495,7 @@ const loadAll = async () => {
     await Promise.all([loadContracts(), loadSites()])
     const t = await http.get('/tasks', { params: { customerId: id, size: 50 } })
     tasks.value = t.list
+    try { contacts.value = await http.get(`/customers/${id}/contacts`) } catch (_) { contacts.value = [] }
   } finally { loading.value = false }
 }
 const loadContracts = async () => {
@@ -470,6 +508,31 @@ const loadSites = async () => {
   try { sites.value = await http.get(`/customers/${route.params.id}/sites`) } catch (_) { sites.value = [] }
 }
 onMounted(loadAll)
+
+// ── 编辑客户 ─────────────────────────────────
+const openEditCustomer = () => {
+  editCustomerForm.value = {
+    name: customer.value.name,
+    shortName: customer.value.shortName,
+    creditCode: customer.value.creditCode,
+    industry: customer.value.industry,
+    customerLevel: customer.value.customerLevel,
+    region: customer.value.region,
+    regionName: customer.value.regionName,
+    address: customer.value.address,
+    invoiceTitle: customer.value.invoiceTitle,
+  }
+  editCustomerDlg.value = true
+}
+const saveEditCustomer = async () => {
+  editCustomerSaving.value = true
+  try {
+    await http.put(`/customers/${route.params.id}`, editCustomerForm.value)
+    ElMessage.success('已保存')
+    editCustomerDlg.value = false
+    customer.value = await http.get(`/customers/${route.params.id}`)
+  } finally { editCustomerSaving.value = false }
+}
 
 // ── 新增仪器（客户已锁定） ─────────────────────────────────
 const createInstrumentVisible = ref(false)
@@ -540,9 +603,8 @@ const importHeaders = computed(() => {
 async function doExport() {
   exporting.value = true
   try {
-    const res = await axios.get('/api/instruments/export', {
+    const res = await httpGetBlob('/instruments/export', {
       params: { customerId: route.params.id },
-      responseType: 'blob',
     })
     const blob = new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
     const name = (customer.value?.shortName || customer.value?.name || '仪器') + '-仪器列表.xlsx'
@@ -583,7 +645,7 @@ function onImportError(err) {
 
 async function downloadTemplate() {
   try {
-    const res = await axios.get('/api/instruments/import-template', { responseType: 'blob' })
+    const res = await httpGetBlob('/instruments/import-template')
     triggerDownload(new Blob([res.data]), '仪器导入模板.xlsx')
   } catch (e) {
     ElMessage.error('下载失败')
@@ -672,7 +734,7 @@ async function downloadDraft() {
   }
   drafting.value = true
   try {
-    const res = await axios.post('/api/contracts/draft-docx', form.value, { responseType: 'blob' })
+    const res = await httpPostBlob('/contracts/draft-docx', form.value)
     const cn = customer.value?.shortName || customer.value?.name || '合同'
     const url = URL.createObjectURL(res.data)
     const a = document.createElement('a')

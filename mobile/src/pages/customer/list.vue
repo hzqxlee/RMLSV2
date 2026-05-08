@@ -74,8 +74,7 @@ async function fetch() {
 
 function clearKw() { keyword.value = ''; reload() }
 function open(c) {
-  uni.showToast({ title: '详情页在建', icon: 'none' })
-  // 后续迭代:uni.navigateTo({ url: '/pages/customer/detail?id=' + c.id })
+  uni.navigateTo({ url: '/pages/customer/detail?id=' + c.id })
 }
 function levelLabel(lv) {
   return ({ VIP: 'VIP', A: 'A', B: 'B', C: 'C' })[lv] || lv

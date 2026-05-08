@@ -1,6 +1,7 @@
 package com.rms.contract.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.rms.common.BizException;
 import com.rms.common.PageResult;
@@ -9,7 +10,9 @@ import com.rms.contract.entity.Contract;
 import com.rms.contract.entity.ContractInstrument;
 import com.rms.contract.mapper.ContractInstrumentMapper;
 import com.rms.contract.mapper.ContractMapper;
+import com.rms.plan.entity.Holiday;
 import com.rms.plan.entity.ServicePlan;
+import com.rms.plan.mapper.HolidayMapper;
 import com.rms.plan.mapper.ServicePlanMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,6 +33,7 @@ public class ContractService {
     private final ContractMapper mapper;
     private final ContractInstrumentMapper contractInstrumentMapper;
     private final ServicePlanMapper servicePlanMapper;
+    private final HolidayMapper holidayMapper;
     private static final AtomicInteger SEQ = new AtomicInteger(1);
 
     public PageResult<Contract> page(String type, String status, Long customerId, String keyword, int page, int size) {
@@ -172,7 +176,8 @@ public class ContractService {
 
         Long existingPlans = servicePlanMapper.selectCount(
                 new LambdaQueryWrapper<ServicePlan>()
-                        .eq(ServicePlan::getContractId, contract.getId()));
+                        .eq(ServicePlan::getContractId, contract.getId())
+                        .in(ServicePlan::getStatus, "PENDING", "SCHEDULED"));
         if (existingPlans != null && existingPlans > 0) {
             return;
         }
@@ -200,6 +205,7 @@ public class ContractService {
         for (int seq = 1; seq <= count; seq++) {
             long offset = Math.round((double) spanDays * seq / (count + 1));
             LocalDate plannedDate = clampDate(start.plusDays(offset), start, end);
+            plannedDate = avoidHoliday(plannedDate, start, end);
             if (avoidInspectionDates) {
                 plannedDate = avoidNearbyInspection(contract.getId(), item.getInstrumentId(), plannedDate, start, end);
             }
@@ -210,6 +216,8 @@ public class ContractService {
             plan.setPlanType(planType);
             plan.setSequenceInYear(seq);
             plan.setPlannedDate(plannedDate);
+            plan.setExecutionWindowStart(clampDate(plannedDate.minusDays(15), start, end));
+            plan.setExecutionWindowEnd(clampDate(plannedDate.plusDays(15), start, end));
             plan.setStatus("PENDING");
             plan.setCreatedAt(LocalDateTime.now());
             servicePlanMapper.insert(plan);
@@ -242,6 +250,22 @@ public class ContractService {
         return count != null && count > 0;
     }
 
+    private LocalDate avoidHoliday(LocalDate date, LocalDate start, LocalDate end) {
+        // 加载该年的节假日（缓存友好，每年最多几十条）
+        List<Holiday> holidays = holidayMapper.selectList(
+                new LambdaQueryWrapper<Holiday>()
+                        .eq(Holiday::getIsActive, 1)
+                        .eq(Holiday::getHolidayYear, date.getYear()));
+        if (holidays.isEmpty()) return date;
+        java.util.Set<java.time.LocalDate> holidayDates = holidays.stream()
+                .map(Holiday::getHolidayDate).collect(java.util.stream.Collectors.toSet());
+        LocalDate candidate = date;
+        for (int i = 0; i < 10 && holidayDates.contains(candidate); i++) {
+            candidate = candidate.plusDays(1);
+        }
+        return clampDate(candidate, start, end);
+    }
+
     private LocalDate clampDate(LocalDate date, LocalDate start, LocalDate end) {
         if (date.isBefore(start)) return start;
         if (date.isAfter(end)) return end;
@@ -255,6 +279,26 @@ public class ContractService {
         c.setStatus("TERMINATED");
         c.setRemark((c.getRemark() == null ? "" : c.getRemark()) + "\n[终止原因] " + reason);
         mapper.updateById(c);
+
+        // 取消该合同所有未完成的计划
+        servicePlanMapper.update(null, new LambdaUpdateWrapper<ServicePlan>()
+                .eq(ServicePlan::getContractId, c.getId())
+                .in(ServicePlan::getStatus, "PENDING", "SCHEDULED")
+                .set(ServicePlan::getStatus, "CANCELLED")
+                .set(ServicePlan::getSkipReason, "合同终止: " + reason));
+    }
+
+    /** 重新生成计划:删除该合同所有 PENDING/SCHEDULED 计划后重新生成。 */
+    @Transactional
+    public void regeneratePlans(Long contractId) {
+        Contract contract = getById(contractId);
+        if (!ContractType.isAmc(contract.getContractType())) {
+            throw BizException.of(400, "仅包年维保合同支持重新生成计划");
+        }
+        servicePlanMapper.delete(new LambdaQueryWrapper<ServicePlan>()
+                .eq(ServicePlan::getContractId, contractId)
+                .in(ServicePlan::getStatus, "PENDING", "SCHEDULED"));
+        generatePlansForContract(contract);
     }
 
     /** 老板驳回审批:待审批 / 草稿状态下回退到 DRAFT,驳回原因追加到 remark。 */

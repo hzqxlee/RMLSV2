@@ -102,13 +102,7 @@ function selectType(k) {
 function clearKw() { keyword.value = ''; reload() }
 
 function open(d) {
-  // 简化:直接用 alert 展示内容;后续可做详情页
-  uni.showModal({
-    title: d.title,
-    content: d.content || d.summary || '(无正文)',
-    showCancel: false,
-    confirmText: '关闭',
-  })
+  uni.navigateTo({ url: '/pages/knowledge/detail?id=' + d.id })
 }
 </script>
 

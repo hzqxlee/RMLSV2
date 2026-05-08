@@ -7,12 +7,14 @@
 //
 // 保留映射对象本身(TASK_STATUS 等),需要完整枚举(比如下拉选项)时直接遍历即可。
 
-// ========== 任务 9 态状态机 ==========
+// ========== 任务 11 态状态机 ==========
 export const TASK_STATUS = {
   NEW: '新建',
   DISPATCHED: '已派工',
+  EN_ROUTE: '在途中',
   ONSITE: '到场',
   DIAGNOSED: '已诊断',
+  QUOTING: '报价中',
   REPAIRING: '维修中',
   DONE: '完工',
   VERIFIED: '已验收',
@@ -21,8 +23,8 @@ export const TASK_STATUS = {
 }
 export const taskStatusLabel = s => TASK_STATUS[s] || s || '—'
 export const taskStatusType = s => ({
-  NEW: 'info', DISPATCHED: 'warning', ONSITE: 'warning',
-  DIAGNOSED: 'primary', REPAIRING: 'primary',
+  NEW: 'info', DISPATCHED: 'warning', EN_ROUTE: 'warning', ONSITE: 'warning',
+  DIAGNOSED: 'primary', QUOTING: 'warning', REPAIRING: 'primary',
   DONE: 'success', VERIFIED: 'success', CLOSED: '',
   CANCELLED: 'danger',
 }[s] || '')

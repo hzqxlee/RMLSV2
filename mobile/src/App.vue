@@ -1,14 +1,23 @@
 <script>
 import { useAuthStore } from './stores/auth'
+import { startLocationReporter, onAppForeground, onAppBackground } from './utils/locationReporter'
 
 export default {
   onLaunch() {
-    // 冷启动时若无 token → 跳登录
     const auth = useAuthStore()
     auth.hydrate()
     if (!auth.isLoggedIn) {
       uni.reLaunch({ url: '/pages/login/index' })
+    } else if (auth.isEngineer) {
+      // 工程师角色启动 GPS 位置上报
+      startLocationReporter()
     }
+  },
+  onShow() {
+    onAppForeground()
+  },
+  onHide() {
+    onAppBackground()
   },
 }
 </script>

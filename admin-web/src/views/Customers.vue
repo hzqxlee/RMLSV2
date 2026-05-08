@@ -35,6 +35,9 @@
           <template #default="{row}"><el-button size="small" link type="primary" @click.stop="goto(row)">详情</el-button></template>
         </el-table-column>
       </el-table>
+      <div style="display:flex; justify-content:flex-end; margin-top:12px">
+        <el-pagination background layout="total, prev, pager, next" :total="total" :page-size="pageSize" v-model:current-page="page" @current-change="load" />
+      </div>
     </el-card>
 
     <el-dialog v-model="createVisible" title="新增客户" width="640px">
@@ -136,6 +139,7 @@ import http from '../api/http'
 const router = useRouter()
 const goto = (row) => router.push(`/customers/${row.id}`)
 const list = ref([]); const total = ref(0); const keyword = ref(''); const loading = ref(false)
+const page = ref(1); const pageSize = 20
 const withInstrumentsCount = computed(() => list.value.filter(x => (x.instrumentCount || 0) > 0).length)
 const inWarrantyCount = computed(() => list.value.reduce((s, x) => s + (x.inWarrantyCount || 0), 0))
 const overdueCount = computed(() => list.value.reduce((s, x) => s + (x.overdueCount || 0), 0))
@@ -149,7 +153,7 @@ const industryLabel = v => industryMap[v] || v || '—'
 const load = async () => {
   loading.value = true
   try {
-    const d = await http.get('/customers', { params: { page: 1, size: 50, keyword: keyword.value } })
+    const d = await http.get('/customers', { params: { page: page.value, size: pageSize, keyword: keyword.value } })
     list.value = d.list; total.value = d.total
   } finally { loading.value = false }
 }

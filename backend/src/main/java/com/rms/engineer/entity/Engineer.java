@@ -25,5 +25,8 @@ public class Engineer {
     private String status;
     private BigDecimal hourlyRate;
     private String avatarColor;
+    private BigDecimal currentLng;
+    private BigDecimal currentLat;
+    private LocalDateTime lastLocationTime;
     private LocalDateTime createdAt;
 }

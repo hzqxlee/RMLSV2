@@ -13,6 +13,7 @@ import com.rms.contract.service.ContractDocService;
 import com.rms.contract.service.ContractFileService;
 import com.rms.contract.service.ContractInstrumentExcelService;
 import com.rms.contract.service.ContractService;
+import com.rms.cost.service.ContractLedgerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpHeaders;
@@ -38,8 +39,10 @@ public class ContractController {
     private final ContractDocService docService;
     private final ContractInstrumentMapper contractInstrumentMapper;
     private final ContractInstrumentExcelService instrumentExcelService;
+    private final ContractLedgerService ledgerService;
 
     @GetMapping
+    @RequireRole({Roles.BOSS, Roles.STAFF})
     public R<PageResult<Contract>> list(
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String status,
@@ -48,6 +51,12 @@ public class ContractController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size) {
         return R.ok(service.page(type, status, customerId, keyword, page, size));
+    }
+
+    @GetMapping("/{id}/ledger")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<ContractLedgerService.ContractLedgerVO> ledger(@PathVariable Long id) {
+        return R.ok(ledgerService.getLedger(id));
     }
 
     @GetMapping("/{id}")
@@ -122,7 +131,9 @@ public class ContractController {
             ci.setContractId(id);
             ci.setInstrumentId(instrumentId);
             ci.setInspectionFreq(2);
+            ci.setInspectionReq("Quarterly inspection");
             ci.setPmFreq(1);
+            ci.setPmReq("Annual preventive maintenance");
             ci.setPartsPolicy("FULL");
             contractInstrumentMapper.insert(ci);
             added++;
@@ -161,6 +172,7 @@ public class ContractController {
 
     /** 导出合同覆盖仪器为 Excel。 */
     @GetMapping("/{id}/instruments/export")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
     public ResponseEntity<byte[]> exportInstruments(@PathVariable Long id) {
         byte[] bytes = instrumentExcelService.exportInstruments(id);
         String filename = "合同覆盖仪器-" + id + ".xlsx";
@@ -192,7 +204,8 @@ public class ContractController {
     @PostMapping("/{id}/approve")
     @RequireRole({Roles.BOSS})
     public R<Void> approve(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
-        Long approverId = body != null && body.get("approverId") != null ? Long.valueOf(body.get("approverId").toString()) : 1L;
+        var me = com.rms.auth.AuthContext.current();
+        Long approverId = me != null ? me.id() : 1L;
         service.approve(id, approverId);
         return R.ok();
     }
@@ -210,6 +223,14 @@ public class ContractController {
     public R<Void> reject(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
         String reason = body == null ? "" : body.getOrDefault("reason", "");
         service.reject(id, reason);
+        return R.ok();
+    }
+
+    /** 重新生成维保计划（删除未执行计划后重新铺排）。 */
+    @PostMapping("/{id}/regenerate-plans")
+    @RequireRole({Roles.BOSS, Roles.STAFF})
+    public R<Void> regeneratePlans(@PathVariable Long id) {
+        service.regeneratePlans(id);
         return R.ok();
     }
 

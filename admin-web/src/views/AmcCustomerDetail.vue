@@ -104,7 +104,7 @@
       <el-row :gutter="16" style="margin-bottom:16px">
         <el-col :span="8">
           <el-card>
-            <template #header><span>💰 成本总览 <el-tag size="small" class="ai-badge">AI 预测</el-tag></span></template>
+            <template #header><span>成本总览 <el-tag size="small" class="ai-badge">AI 预测</el-tag></span></template>
             <div class="cost-row"><span>合同金额</span><b>¥ {{ fmt(d.summary.amount) }}</b></div>
             <div class="cost-row"><span>已发生成本</span><b style="color:var(--rms-c-primary)">¥ {{ fmt(d.summary.costNow) }}</b></div>
             <el-progress :percentage="Math.min(100, Number(d.summary.costPct))" :color="Number(d.summary.costPct) >= 85 ? 'var(--rms-c-danger)' : 'var(--rms-c-primary)'" style="margin:10px 0" />

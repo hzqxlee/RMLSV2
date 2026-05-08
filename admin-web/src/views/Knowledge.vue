@@ -18,7 +18,7 @@
         <el-input v-model="keyword" placeholder="搜索标题/标签" size="small" style="width:240px" @keyup.enter="load" clearable />
         <el-button size="small" type="primary" @click="load">搜索</el-button>
         <div class="spacer"></div>
-        <el-button size="small">+ 新增文档</el-button>
+        <el-button size="small" type="primary" @click="openForm()">+ 新增文档</el-button>
       </div>
       <el-table :data="list" size="small" @row-click="open" class="el-table--clickable">
         <el-table-column label="类型" width="110">
@@ -42,6 +42,37 @@
       </el-table>
     </el-card>
 
+    <el-dialog v-model="formVisible" :title="form.id ? '编辑文档' : '新增文档'" width="600px">
+      <el-form :model="form" label-width="90px" :rules="formRules" ref="formRef">
+        <el-form-item label="类型" prop="docType">
+          <el-select v-model="form.docType" style="width:100%">
+            <el-option value="MANUAL" label="厂商手册" />
+            <el-option value="CASE" label="历史案例" />
+            <el-option value="EXPERT" label="专家经验" />
+            <el-option value="SOP" label="规范 SOP" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="标题" prop="title">
+          <el-input v-model="form.title" placeholder="文档标题" />
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="品牌"><el-input v-model="form.brand" placeholder="如迈瑞" /></el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="型号"><el-input v-model="form.model" placeholder="如BS-800M" /></el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="故障标签"><el-input v-model="form.faultTags" placeholder="逗号分隔，如：开机报错,光源故障" /></el-form-item>
+        <el-form-item label="摘要"><el-input v-model="form.summary" type="textarea" :rows="2" /></el-form-item>
+        <el-form-item label="正文"><el-input v-model="form.content" type="textarea" :rows="6" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="formVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitForm">保存</el-button>
+      </template>
+    </el-dialog>
+
     <el-drawer v-model="showDetail" size="60%" :title="current?.title">
       <div v-if="current">
         <el-descriptions :column="2" border>
@@ -54,15 +85,56 @@
         <div style="background:var(--rms-c-bg); padding:12px; border-radius:4px">{{ current.summary }}</div>
         <h4>正文</h4>
         <div style="white-space:pre-wrap; padding:12px; background:var(--rms-c-bg-card); border:1px solid var(--rms-c-border); border-radius:4px">{{ current.content || '（无正文）' }}</div>
+        <div style="margin-top:16px; display:flex; gap:8px">
+          <el-button size="small" type="primary" @click="openForm(current)">编辑</el-button>
+          <el-button size="small" type="danger" @click="deleteDoc(current)">删除</el-button>
+        </div>
       </div>
     </el-drawer>
   </div>
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '../api/http'
 const list = ref([]); const loading = ref(false); const docType = ref(''); const keyword = ref('')
 const showDetail = ref(false); const current = ref(null)
+
+// ── Create / Edit form ──
+const formVisible = ref(false); const formRef = ref(null); const submitting = ref(false)
+const form = ref({ id: null, docType: 'MANUAL', title: '', brand: '', model: '', faultTags: '', summary: '', content: '' })
+const formRules = {
+  docType: [{ required: true, message: '请选择类型', trigger: 'change' }],
+  title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
+}
+function openForm(row) {
+  if (row) {
+    form.value = { id: row.id, docType: row.docType, title: row.title, brand: row.brand || '', model: row.model || '', faultTags: row.faultTags || '', summary: row.summary || '', content: row.content || '' }
+  } else {
+    form.value = { id: null, docType: 'MANUAL', title: '', brand: '', model: '', faultTags: '', summary: '', content: '' }
+  }
+  formVisible.value = true
+}
+async function submitForm() {
+  await formRef.value.validate()
+  submitting.value = true
+  try {
+    if (form.value.id) {
+      await http.put(`/knowledge/docs/${form.value.id}`, form.value)
+      ElMessage.success('保存成功')
+    } else {
+      await http.post('/knowledge/docs', form.value)
+      ElMessage.success('创建成功')
+    }
+    formVisible.value = false; showDetail.value = false
+    await load()
+  } finally { submitting.value = false }
+}
+async function deleteDoc(row) {
+  await ElMessageBox.confirm('确定删除该文档？', '确认', { type: 'warning' })
+  await http.delete(`/knowledge/docs/${row.id}`)
+  ElMessage.success('已删除'); showDetail.value = false; await load()
+}
 const typeLabel = t => ({ MANUAL: '厂商手册', CASE: '历史案例', EXPERT: '专家经验', SOP: 'SOP' }[t] || t)
 const typeTag = t => ({ MANUAL: '', CASE: 'warning', EXPERT: 'danger', SOP: 'success' }[t] || '')
 const counts = computed(() => {

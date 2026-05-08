@@ -29,6 +29,11 @@
         <text class="mi-label">AI 问诊</text>
         <text class="mi-chevron">›</text>
       </view>
+      <view class="menu-item" @click="goExpense">
+        <text class="mi-icon">💰</text>
+        <text class="mi-label">我的报销</text>
+        <text class="mi-chevron">›</text>
+      </view>
     </view>
 
     <view class="menu">
@@ -107,6 +112,7 @@ async function submitPwd() {
 function goCustomers() { uni.navigateTo({ url: '/pages/customer/list' }) }
 function goKnowledge() { uni.navigateTo({ url: '/pages/knowledge/list' }) }
 function goAI() { uni.navigateTo({ url: '/pages/ai/diagnose' }) }
+function goExpense() { uni.navigateTo({ url: '/pages/expense/list' }) }
 
 function doLogout() {
   uni.showModal({

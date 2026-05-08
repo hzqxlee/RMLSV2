@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia'
-import axios from 'axios'
 
 const TOKEN_KEY = 'rms.token'
 const USER_KEY = 'rms.user'
@@ -26,10 +25,8 @@ export const useAuthStore = defineStore('auth', {
       this.token = token || ''
       if (token) {
         localStorage.setItem(TOKEN_KEY, token)
-        axios.defaults.headers.common['Authorization'] = 'Bearer ' + token
       } else {
         localStorage.removeItem(TOKEN_KEY)
-        delete axios.defaults.headers.common['Authorization']
       }
     },
     setUser(user) {
@@ -45,9 +42,9 @@ export const useAuthStore = defineStore('auth', {
       this.setToken('')
       this.setUser(null)
     },
-    // 应用启动时把已存在的 token 挂到 axios 默认头（刷新页面后恢复）
+    // http.js 每次请求从 localStorage 读取 token；这里保留入口兼容旧调用。
     hydrate() {
-      if (this.token) axios.defaults.headers.common['Authorization'] = 'Bearer ' + this.token
+      // http.js reads the token from localStorage for every request.
     },
   },
 })

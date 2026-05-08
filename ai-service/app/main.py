@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from .agents.diagnosis import DiagnosisResult, diagnose
 from .agents.intake import IntakeResult, parse_intake
+from .agents.report import ReportResult, generate_report
 from .config import settings
 from .llm import LlmError
 
@@ -95,4 +96,24 @@ async def agent_diagnose(req: DiagnosisRequest):
         return DiagnosisResponse(data=result)
     except LlmError as e:
         log.warning("diagnose llm error: %s", e)
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+class ReportRequest(BaseModel):
+    taskInfo: str
+
+
+class ReportResponse(BaseModel):
+    code: int = 0
+    msg: str = "ok"
+    data: Optional[ReportResult] = None
+
+
+@app.post("/agent/report/task", response_model=ReportResponse)
+async def agent_report(req: ReportRequest):
+    try:
+        result = await generate_report(req.taskInfo)
+        return ReportResponse(data=result)
+    except LlmError as e:
+        log.warning("report llm error: %s", e)
         raise HTTPException(status_code=502, detail=str(e))

@@ -9,6 +9,7 @@
     </el-row>
     <el-card>
       <div class="page-toolbar">
+        <el-button @click="openPartForm()"><el-icon><Plus /></el-icon>新增配件</el-button>
         <div class="spacer"></div>
         <el-button type="success" @click="openIn()"><el-icon><Plus /></el-icon>手动入库</el-button>
         <el-button type="primary" @click="openOut()"><el-icon><Minus /></el-icon>手动出库</el-button>
@@ -38,10 +39,12 @@
             <el-table-column label="库存值" width="120" align="right">
               <template #default="{row}">¥ {{ (row.qty * row.avgCost).toFixed(2) }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="140" align="center">
+            <el-table-column label="操作" width="200" align="center">
               <template #default="{row}">
                 <el-button size="small" type="success" link @click.stop="openIn(row)">入库</el-button>
                 <el-button size="small" type="primary" link @click.stop="openOut(row)" :disabled="Number(row.qty) <= 0">出库</el-button>
+                <el-button size="small" link @click.stop="openPartForm(row.parts)">编辑</el-button>
+                <el-button size="small" type="danger" link @click.stop="deletePart(row)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -133,8 +136,8 @@
             当前库存：{{ selectedOutStock }}
           </div>
         </el-form-item>
-        <el-form-item label="关联任务">
-          <el-select v-model="outForm.taskId" filterable clearable placeholder="可选，关联维修任务" style="width:100%">
+        <el-form-item label="关联任务" prop="taskId">
+          <el-select v-model="outForm.taskId" filterable placeholder="必须关联维修任务" style="width:100%">
             <el-option v-for="t in tasks" :key="t.id" :value="t.id" :label="`${t.taskNo} · ${t.customerName || ''}`" />
           </el-select>
         </el-form-item>
@@ -156,11 +159,53 @@
         <el-button type="primary" :loading="submitting" @click="submitOut">确定出库</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="partFormVisible" :title="partForm.id ? '编辑配件' : '新增配件'" width="520px">
+      <el-form :model="partForm" label-width="90px" :rules="partRules" ref="partFormRef">
+        <el-form-item label="名称" prop="name">
+          <el-input v-model="partForm.name" placeholder="配件名称" />
+        </el-form-item>
+        <el-form-item label="SKU">
+          <el-input v-model="partForm.sku" placeholder="自定义编码" />
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="品牌"><el-input v-model="partForm.brand" /></el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="分类">
+              <el-select v-model="partForm.category" filterable allow-create style="width:100%">
+                <el-option value="核心配件" label="核心配件" />
+                <el-option value="易损件" label="易损件" />
+                <el-option value="耗材" label="耗材" />
+                <el-option value="工具" label="工具" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="规格"><el-input v-model="partForm.spec" /></el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="单位"><el-input v-model="partForm.unit" placeholder="个/根/套" /></el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="安全库存">
+          <el-input-number v-model="partForm.safetyStock" :min="0" style="width:100%" />
+        </el-form-item>
+        <el-form-item label="备注"><el-input v-model="partForm.remark" type="textarea" :rows="2" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="partFormVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitPartForm">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Minus } from '@element-plus/icons-vue'
 import http from '../api/http'
 
@@ -227,6 +272,7 @@ const outForm = ref({ partsId: null, qty: 1, taskId: null, costOwner: 'CONTRACT'
 const outRules = {
   partsId: [{ required: true, message: '请选择配件', trigger: 'change' }],
   qty:     [{ required: true, message: '请输入数量', trigger: 'blur' }],
+  taskId:  [{ required: true, message: '出库必须关联任务', trigger: 'change' }],
 }
 const selectedOutStock = computed(() => {
   const p = parts.value.find(x => x.parts.id === outForm.value.partsId)
@@ -247,10 +293,51 @@ async function submitOut() {
   }
   submitting.value = true
   try {
-    await http.post('/inventory/out', outForm.value)
+    await http.post(`/cost/task/${outForm.value.taskId}/parts-usage`, {
+      partsId: outForm.value.partsId,
+      qty: outForm.value.qty,
+      costOwner: outForm.value.costOwner,
+      remark: outForm.value.remark,
+    })
     ElMessage.success('出库成功')
     outVisible.value = false
     await refresh()
   } finally { submitting.value = false }
+}
+
+// ── Parts SKU CRUD ───────────────────────────────────────
+const partFormVisible = ref(false); const partFormRef = ref(null)
+const partForm = ref({ id: null, name: '', sku: '', brand: '', category: '核心配件', spec: '', unit: '个', safetyStock: 0, remark: '' })
+const partRules = { name: [{ required: true, message: '请输入配件名称', trigger: 'blur' }] }
+function openPartForm(p) {
+  if (p) {
+    partForm.value = { id: p.id, name: p.name, sku: p.sku || '', brand: p.brand || '', category: p.category || '核心配件', spec: p.spec || '', unit: p.unit || '个', safetyStock: p.safetyStock || 0, remark: p.remark || '' }
+  } else {
+    partForm.value = { id: null, name: '', sku: '', brand: '', category: '核心配件', spec: '', unit: '个', safetyStock: 0, remark: '' }
+  }
+  partFormVisible.value = true
+}
+async function submitPartForm() {
+  await partFormRef.value.validate()
+  submitting.value = true
+  try {
+    if (partForm.value.id) {
+      await http.put(`/inventory/parts/${partForm.value.id}`, partForm.value)
+      ElMessage.success('保存成功')
+    } else {
+      await http.post('/inventory/parts', partForm.value)
+      ElMessage.success('创建成功')
+    }
+    partFormVisible.value = false
+    await refresh()
+  } finally { submitting.value = false }
+}
+async function deletePart(row) {
+  await ElMessageBox.confirm(`确定删除配件「${row.parts.name}」？有流水记录的配件不能删除。`, '确认', { type: 'warning' })
+  try {
+    await http.delete(`/inventory/parts/${row.parts.id}`)
+    ElMessage.success('已删除')
+    await refresh()
+  } catch (_) { /* error handled by http interceptor */ }
 }
 </script>

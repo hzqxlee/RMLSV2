@@ -52,6 +52,9 @@
           <template #default="{row}"><el-button size="small" link type="primary" @click.stop="goto(row)">详情</el-button></template>
         </el-table-column>
       </el-table>
+      <div style="display:flex; justify-content:flex-end; margin-top:12px">
+        <el-pagination background layout="total, prev, pager, next" :total="total" :page-size="pageSize" v-model:current-page="page" @current-change="load" />
+      </div>
     </el-card>
 
     <el-dialog v-model="createVisible" title="新建合同" width="640px">
@@ -153,15 +156,15 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Plus, Document } from '@element-plus/icons-vue'
-import axios from 'axios'
 import { contractTypeLabel, contractStatusLabel, contractStatusType } from '../constants/status'
-import http from '../api/http'
+import http, { httpPostBlob } from '../api/http'
 import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
 const auth = useAuthStore()
 const goto = (row) => router.push(`/contracts/${row.id}`)
 const list = ref([]); const total = ref(0); const typeFilter = ref(''); const statusFilter = ref(''); const loading = ref(false)
+const page = ref(1); const pageSize = 20
 const customers = ref([])
 const customerById = computed(() => Object.fromEntries(customers.value.map(c => [c.id, c])))
 const customerName = id => (customerById.value[id]?.shortName) || (customerById.value[id]?.name) || '—'
@@ -177,7 +180,7 @@ const statusType = contractStatusType
 const load = async () => {
   loading.value = true
   try {
-    const d = await http.get('/contracts', { params: { page: 1, size: 50, type: typeFilter.value, status: statusFilter.value } })
+    const d = await http.get('/contracts', { params: { page: page.value, size: pageSize, type: typeFilter.value, status: statusFilter.value } })
     list.value = d.list; total.value = d.total
   } finally { loading.value = false }
 }
@@ -270,7 +273,7 @@ async function downloadDraft() {
   }
   drafting.value = true
   try {
-    const res = await axios.post('/api/contracts/draft-docx', form.value, { responseType: 'blob' })
+    const res = await httpPostBlob('/contracts/draft-docx', form.value)
     const cn = (customerById.value[form.value.customerId]?.shortName) || '合同'
     triggerDownload(res.data, `${cn}-初稿.docx`)
   } catch (e) {

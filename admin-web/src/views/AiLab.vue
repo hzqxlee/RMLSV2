@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h2>🤖 AI 实验台</h2>
+    <h2>AI 实验台</h2>
     <el-alert type="info" :closable="false" style="margin-bottom:16px">
       直接调用接入的云端大模型（腾讯 LKE AP · hunyuan-2.0-instruct）。所有 prompt 和解析逻辑可在 ai-service 中扩展。
     </el-alert>
@@ -8,7 +8,7 @@
     <el-row :gutter="16">
       <el-col :span="12">
         <el-card>
-          <template #header><span>📝 报修自然语言解析</span></template>
+          <template #header><span>报修自然语言解析</span></template>
           <el-input v-model="intakeText" type="textarea" :rows="4" placeholder="例如：HP6890 开机报 Err 23 点火不成功，下午工程师要过来。"></el-input>
           <div style="margin-top:10px">
             <el-button type="primary" :loading="intakeLoading" @click="runIntake">调用 AI 解析</el-button>
@@ -23,7 +23,7 @@
       </el-col>
       <el-col :span="12">
         <el-card>
-          <template #header><span>🔍 故障诊断助手</span></template>
+          <template #header><span>故障诊断助手</span></template>
           <el-form label-width="80px">
             <el-form-item label="品牌">
               <el-input v-model="diagForm.brand" placeholder="Agilent" />

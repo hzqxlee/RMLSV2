@@ -60,7 +60,7 @@ async function doLogin() {
       return
     }
     auth.setSession(d.token, d.user)
-    uni.reLaunch({ url: '/pages/index/index' })
+    uni.switchTab({ url: '/pages/index/index' })
   } catch (_) {
     // http.js 已经 toast 过错误,这里不重复
   } finally {

@@ -20,11 +20,10 @@ const routes = [
   { path: '/admin', component: () => import('../views/SystemAdmin.vue') },
   { path: '/employees', component: () => import('../views/Employees.vue') },
   { path: '/ai-lab', component: () => import('../views/AiLab.vue') },
-  // 不在主菜单，但保留作为"全量管理视图"（从数据看板上的按钮进入）
-  { path: '/instruments', component: () => import('../views/Instruments.vue') },
-  { path: '/contracts', component: () => import('../views/Contracts.vue') },
-  // 历史入口回跳
   { path: '/customers', redirect: '/dashboard' },
+  { path: '/contracts', component: () => import('../views/Contracts.vue') },
+  { path: '/instruments', component: () => import('../views/Instruments.vue') },
+  // 历史入口回跳
   { path: '/amc-customers', redirect: '/dashboard' },
   { path: '/amc-customers/:id', redirect: to => `/customers/${to.params.id}` },
   // 404

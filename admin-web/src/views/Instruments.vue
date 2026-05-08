@@ -66,6 +66,9 @@
           </template>
         </el-table-column>
       </el-table>
+      <div style="display:flex; justify-content:flex-end; margin-top:12px">
+        <el-pagination background layout="total, prev, pager, next" :total="total" :page-size="pageSize" v-model:current-page="page" @current-change="load" />
+      </div>
     </el-card>
 
     <el-dialog v-model="createVisible" title="新增仪器" width="640px">
@@ -136,6 +139,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const goto = (row) => router.push(`/instruments/${row.id}`)
 const list = ref([]); const total = ref(0); const keyword = ref(''); const brand = ref(''); const loading = ref(false)
+const page = ref(1); const pageSize = 20
 const customerFilter = ref(null)
 const customers = ref([])
 const healthyCount = computed(() => list.value.filter(x => x.healthScore >= 80).length)
@@ -145,7 +149,7 @@ const noQrCount = computed(() => list.value.filter(x => x.qrPrinted !== 1).lengt
 const load = async () => {
   loading.value = true
   try {
-    const params = { page: 1, size: 50, keyword: keyword.value, brand: brand.value }
+    const params = { page: page.value, size: pageSize, keyword: keyword.value, brand: brand.value }
     if (customerFilter.value) params.customerId = customerFilter.value
     const d = await http.get('/instruments', { params })
     list.value = d.list; total.value = d.total
